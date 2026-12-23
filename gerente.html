@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="manifest" href="manifest-gerente.json" />
+  <title>Solicitudes Mantenimiento — Gerente de Local</title>
+  <style>
+    :root { --bg:#0b0f19; --panel:#111827; --border:#26324a; --text:#e5e7eb; --muted:#94a3b8; --green:#10b981; --blue:#38bdf8; --amber:#f59e0b; --red:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); padding:12px 12px 40px; }
+    .hdr { background:linear-gradient(135deg,#0f172a,#1e3a8a); border:1px solid var(--border); border-radius:12px; padding:14px; max-width:740px; margin:0 auto 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; max-width:740px; margin:0 auto 12px; }
+    .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-bottom:10px; }
+    label { display:block; font-size:0.78rem; color:var(--muted); font-weight:600; margin-bottom:4px; }
+    input,select,textarea { width:100%; background:#0b1220; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px; font-size:0.95rem; font-family:inherit; }
+    textarea { min-height:78px; resize:vertical; }
+    .btn { border:1px solid var(--border); background:#1e293b; color:var(--text); padding:10px 13px; border-radius:8px; font-weight:700; cursor:pointer; font-size:0.86rem; }
+    .btn-go { background:#0284c7; color:#fff; border-color:#0284c7; width:100%; padding:14px; font-size:1.05rem; margin-top:6px; }
+    .pill { padding:3px 9px; border-radius:999px; font-size:0.74rem; font-weight:700; background:rgba(56,189,248,0.18); color:#38bdf8; }
+    .req-item { padding:10px; background:#0b1220; border:1px solid var(--border); border-radius:8px; margin-top:8px; font-size:0.86rem; }
+  </style>
+</head>
+<body>
+  <div id="jsWarnMgr" class="card" style="background:#451a03; border:1px solid #f59e0b; color:#fef3c7;">
+    <strong>⚠️ Si los botones no responden, abriste el archivo en el visor simple de WhatsApp.</strong><br>
+    <span style="font-size:0.84rem;">Toca los <strong>3 puntos (⋮) → Abrir con Chrome</strong> o usa el Link Web que te envíe Jefatura.</span>
+  </div>
+  <div class="hdr">
+    <button type="button" id="mProfHdrBtn" onclick="toggleMgrProfile()" style="display:flex; align-items:center; gap:8px; background:#0b1220; border:1px solid var(--border); padding:6px 11px; border-radius:10px; cursor:pointer; color:var(--text); text-align:left;">
+      <span style="font-size:1.25rem;">🏢</span>
+      <div>
+        <div style="font-size:0.9rem; font-weight:800;" id="mHdrTitle">Configurar mi Cine y Datos</div>
+        <div style="font-size:0.72rem; color:#93c5fd;" id="mHdrSub">Toca aquí (solo 1 vez · se guarda en tu celular)</div>
+      </div>
+    </button>
+    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+      <button type="button" id="btnMgrPush" class="btn" style="padding:6px 10px; font-size:0.78rem; background:#7c2d12; border-color:#f59e0b; color:#ffedd5;" onclick="enableMgrPush()">🔔 Alertas</button>
+      <span class="pill" id="mStPill">Listo</span>
+    </div>
+  </div>
+
+  <div class="card" id="mProfCard" style="border-color:rgba(56,189,248,0.55);">
+    <strong style="color:#38bdf8; font-size:0.92rem;">🪪 Mi Cine y Datos de Jefe de Local (se guardan en este celular)</strong>
+    <div class="row" style="margin-top:10px;">
+      <div><label>Tu Nombre (Gerente / Jefe Local) *</label><input type="text" id="mGerente" placeholder="Ej: Carlos Soto" oninput="saveMgrDraft()" /></div>
+      <div><label>Tu Teléfono / WhatsApp *</label><input type="tel" id="mTel" placeholder="+56 9 ..." oninput="saveMgrDraft()" /></div>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label>Complejo / Cine *</label>
+      <input type="text" id="mCx" list="dlMCx" placeholder="Toca tu cine abajo o escribe..." oninput="renderMCxChips();renderMgrSalaChips();saveMgrDraft();renderMgrList();" />
+      <datalist id="dlMCx"></datalist>
+      <div id="mCxChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn" style="background:#0284c7; color:#fff; border-color:#0284c7;" onclick="saveMgrProfile()">💾 Guardar y Continuar</button>
+      <button type="button" id="btnCloseMgrProf" class="btn" style="display:none;" onclick="toggleMgrProfile(false)">Cerrar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong style="color:#38bdf8; font-size:0.94rem;">📩 Nueva Solicitud / Reporte de Falla</strong>
+    <div id="mSalaWrap" style="margin:10px 0; display:none; background:#0b1220; border:1px solid #1e3a8a; border-radius:8px; padding:10px;">
+      <label style="color:#38bdf8;">🎬 ¿Es en una Sala? (opcional · toca el N° de Sala)</label>
+      <div id="mSalaChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;"></div>
+    </div>
+    <div style="margin-bottom:10px; margin-top:8px;">
+      <label>Sector / Área donde ocurre (si no es sala o quieres precisar)</label>
+      <input type="text" id="mArea" placeholder="Ej: Confitería, Baños, Lobby..." oninput="saveMgrDraft()" />
+    </div>
+    <div style="margin-bottom:10px;">
+      <label>Urgencia / Prioridad *</label>
+      <select id="mPrio" onchange="saveMgrDraft()">
+        <option value="Urgente">🔴 Urgente (Afecta función o venta)</option>
+        <option value="Alta">🟠 Alta (Atender hoy)</option>
+        <option value="Media" selected>🟡 Media (Normal)</option>
+        <option value="Baja">🔵 Baja / Programable</option>
+      </select>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label style="display:flex; align-items:center; gap:9px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.45); border-radius:8px; padding:10px; color:#fecaca; cursor:pointer; font-size:0.9rem; margin:0;">
+        <input type="checkbox" id="mRiesgo" onchange="saveMgrDraft()" style="width:18px; height:18px; accent-color:#ef4444; flex-shrink:0;" />
+        <span>⚠️ <strong>Riesgo para el personal (SST)</strong> — Marcar si existe peligro para trabajadores / seguridad</span>
+      </label>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label>Descripción del Problema / Solicitud *</label>
+      <textarea id="mDesc" placeholder="Cuéntanos qué está fallando, en qué parte exacta y si afecta al público..." oninput="saveMgrDraft()"></textarea>
+    </div>
+    <div style="margin-bottom:12px;">
+      <label>📷 Fotografía del problema (muy recomendada)</label>
+      <input type="file" id="mFoto" accept="image/*" onchange="onMgrPhoto(event)" />
+      <img id="mPrev" style="max-width:170px; max-height:130px; border-radius:8px; margin-top:6px; display:none; object-fit:cover; border:1px solid var(--border);" alt="Foto" />
+    </div>
+    <button id="btnMgrSend" class="btn btn-go" onclick="sendMgrReq()">📩 Enviar Solicitud a Jefatura de Mantenimiento</button>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <strong style="color:#34d399; font-size:0.94rem;">📋 Estado de tus Solicitudes</strong>
+      <button type="button" class="btn" style="padding:6px 10px; font-size:0.78rem;" onclick="pullMgrReqs(false)">🔄 Actualizar Estado</button>
+    </div>
+    <div id="mList" style="margin-top:6px;"></div>
+  </div>
+
+  <script>
+    const EMBEDDED_CONFIG = {"webhookUrl":"https://script.google.com/macros/s/AKfycbxNC5qcKqX9qBBH5mC2ojoYyBrzmaqBIIlXlpMsN-9kTnuWMjqLxwyM6NuzWIIMl1_F/exec","sheetUrl":"https://docs.google.com/spreadsheets/d/1L1j46ikRSt3hYAEOLriazCQASLPAdMQ_eyBxyyNhVXo/edit"};
+    const EMBEDDED_CATALOGS = {"complejos":[{"id":"cx_copiapo","nombre":"Copiapó","salas":6,"salasEspeciales":[]},{"id":"cx_valparaiso","nombre":"Valparaíso","salas":4,"salasEspeciales":[]},{"id":"cx_costanera","nombre":"Costanera Center","salas":12,"salasEspeciales":["Sala 2 · Prime","Sala Prime","Sala Xtreme"],"totGeneral":5},{"id":"cx_florida","nombre":"Florida Center","salas":14,"salasEspeciales":[],"totGeneral":0},{"id":"cx_1796409657217","nombre":"Independencia","salas":8,"salasEspeciales":[],"totGeneral":0},{"id":"cx_1796395501376","nombre":"Alameda","salas":7,"salasEspeciales":[],"totGeneral":6},{"id":"cx_1796317976546","nombre":"Quilín","salas":6,"salasEspeciales":[],"totGeneral":0},{"id":"cx_curico","nombre":"Curicó","salas":4,"salasEspeciales":[]},{"id":"cx_concepcion","nombre":"Concepción","salas":7,"salasEspeciales":[]},{"id":"cx_temuco","nombre":"Temuco","salas":6,"salasEspeciales":[]},{"id":"cx_valdivia","nombre":"Valdivia","salas":6,"salasEspeciales":[]}]};
+    const M_PROF_KEY = 'cp_gerente_prof_v1';
+    const M_CACHE_KEY = 'cp_gerente_reqs_v1';
+    const M_DRAFT_KEY = 'cp_gerente_draft_v1';
+    let M_SALA = '';
+    const safeGet = (k,fb) => {
+      try { const v = sessionStorage.getItem(k); if (v != null && v !== 'null') return JSON.parse(v); } catch {}
+      try { const v = localStorage.getItem(k); return (v == null || v === 'null') ? fb : JSON.parse(v); } catch { return fb; }
+    };
+    const safeSet = (k,v) => {
+      try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {}
+      try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+    };
+    const esc = v => String(v??'').replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    const norm = v => String(v||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+
+    let FOTO_B64 = '';
+    let ALL_REQS = safeGet(M_CACHE_KEY, []);
+    let PROF = safeGet(M_PROF_KEY, { nombre:'', telefono:'', complejo:'' });
+
+    function toggleMgrProfile(force) {
+      const el = document.getElementById('mProfCard'); if (!el) return;
+      el.style.display = force === true ? 'block' : (force === false ? 'none' : (el.style.display === 'none' ? 'block' : 'none'));
+    }
+
+    function applyMgrProfileUI() {
+      const ok = !!(PROF.nombre && PROF.telefono && PROF.complejo);
+      const t = document.getElementById('mHdrTitle'), s = document.getElementById('mHdrSub');
+      if (t) t.textContent = ok ? (PROF.complejo + ' · ' + PROF.nombre) : 'Configurar mi Cine y Datos';
+      if (s) s.textContent = ok ? ('📞 ' + PROF.telefono + ' · Toca aquí para cambiar (reemplazo/turno)') : 'Toca aquí (solo 1 vez · se guarda en tu celular)';
+      const card = document.getElementById('mProfCard'), clsBtn = document.getElementById('btnCloseMgrProf');
+      if (card) card.style.display = ok ? 'none' : 'block';
+      if (clsBtn) clsBtn.style.display = ok ? 'inline-block' : 'none';
+      syncMgrPushTag();
+    }
+
+    function saveMgrProfile() {
+      const nom = document.getElementById('mGerente').value.trim();
+      const tel = document.getElementById('mTel').value.trim();
+      const cx = document.getElementById('mCx').value.trim();
+      if (!nom || !tel || !cx) { alert('Completa Tu Nombre, Teléfono y Complejo.'); return; }
+      PROF = { nombre: nom, telefono: tel, complejo: cx };
+      safeSet(M_PROF_KEY, PROF);
+      applyMgrProfileUI();
+      renderMgrSalaChips();
+      renderMgrList();
+    }
+
+    function getMgrSalasForCx(cxNom) {
+      const n = norm((cxNom || '').trim());
+      if (!n) return [];
+      const m = (EMBEDDED_CATALOGS.complejos || []).find(c => norm(c.nombre) === n);
+      if (!m) return [];
+      const base = [];
+      const esp = (m.salasEspeciales || []).map(x => String(x || '').trim()).filter(Boolean);
+      const espByNum = {};
+      const extraEsp = [];
+      esp.forEach(s => {
+        const mt = s.match(/^sala\s*(\d+)\b/i);
+        if (mt) espByNum[Number(mt[1])] = s;
+        else extraEsp.push(s);
+      });
+      const total = Number(m.salas) || 0;
+      for (let i = 1; i <= total; i++) base.push(espByNum[i] || ('Sala ' + i));
+      extraEsp.forEach(s => { if (!base.some(b => norm(b) === norm(s))) base.push(s); });
+      Object.keys(espByNum).forEach(k => { const s = espByNum[k]; if (Number(k) > total && !base.some(b => norm(b) === norm(s))) base.push(s); });
+      return base;
+    }
+
+    function pickMSala(s) { M_SALA = s || ''; renderMgrSalaChips(); saveMgrDraft(); }
+
+    function renderMgrSalaChips() {
+      const wrap = document.getElementById('mSalaWrap'), box = document.getElementById('mSalaChips');
+      if (!wrap || !box) return;
+      const salas = getMgrSalasForCx(document.getElementById('mCx').value.trim());
+      if (!salas.length) { wrap.style.display = 'none'; M_SALA = ''; return; }
+      if (M_SALA && !salas.some(x => norm(x) === norm(M_SALA))) M_SALA = '';
+      wrap.style.display = 'block';
+      box.innerHTML = '<button type="button" class="btn" style="padding:4px 9px;font-size:0.76rem;' + (M_SALA ? '' : 'background:#0284c7;color:#fff;border-color:#38bdf8;') + '" onclick="pickMSala(\'\')">🏢 Área común (No es sala)</button>' +
+        salas.map(s => '<button type="button" class="btn" style="padding:4px 9px;font-size:0.76rem;' + (norm(M_SALA) === norm(s) ? 'background:#059669;color:#fff;border-color:#10b981;' : '') + '" data-s="' + esc(s) + '" onclick="pickMSala(this.dataset.s)">🎬 ' + esc(s) + '</button>').join('');
+    }
+
+    function saveMgrDraft() {
+      safeSet(M_DRAFT_KEY, {
+        gerente: document.getElementById('mGerente').value,
+        tel: document.getElementById('mTel').value,
+        cx: document.getElementById('mCx').value,
+        sala: M_SALA,
+        area: document.getElementById('mArea').value,
+        prio: document.getElementById('mPrio').value,
+        riesgo: !!document.getElementById('mRiesgo')?.checked,
+        desc: document.getElementById('mDesc').value,
+        foto: FOTO_B64 || ''
+      });
+    }
+
+    function restoreMgrDraft() {
+      const d = safeGet(M_DRAFT_KEY, null);
+      if (!d) return;
+      if (d.gerente) document.getElementById('mGerente').value = d.gerente;
+      if (d.tel) document.getElementById('mTel').value = d.tel;
+      if (d.cx) document.getElementById('mCx').value = d.cx;
+      if (d.sala) M_SALA = d.sala;
+      if (d.area) document.getElementById('mArea').value = d.area;
+      if (d.prio) document.getElementById('mPrio').value = d.prio;
+      if (document.getElementById('mRiesgo')) document.getElementById('mRiesgo').checked = !!d.riesgo;
+      if (d.desc) document.getElementById('mDesc').value = d.desc;
+      if (d.foto) {
+        FOTO_B64 = d.foto;
+        const p = document.getElementById('mPrev');
+        p.src = FOTO_B64; p.style.display = 'block';
+      }
+      renderMgrSalaChips();
+    }
+
+    function pickMCx(v) {
+      const inp = document.getElementById('mCx');
+      inp.value = v || '';
+      renderMCxChips();
+      renderMgrSalaChips();
+      saveMgrDraft();
+      renderMgrList();
+      if (!v) inp.focus();
+    }
+
+    function renderMCxChips() {
+      const cur = norm(document.getElementById('mCx').value.trim());
+      const names = (EMBEDDED_CATALOGS.complejos || []).map(c => c.nombre).filter(Boolean).sort();
+      document.getElementById('dlMCx').innerHTML = names.map(n => '<option value="'+esc(n)+'">').join('');
+      document.getElementById('mCxChips').innerHTML = names.map(n => {
+        const st = cur && cur === norm(n) ? 'background:#1d4ed8;color:#fff;border-color:#38bdf8;' : 'background:#0f172a;color:#e2e8f0;border-color:#334155;';
+        return '<button type="button" class="btn" style="padding:4px 9px;font-size:0.76rem;'+st+'" data-cx="'+esc(n)+'" onclick="pickMCx(this.dataset.cx)">🎬 '+esc(n)+'</button>';
+      }).join('') + '<button type="button" class="btn" style="padding:4px 9px;font-size:0.76rem;color:#38bdf8;" onclick="pickMCx()">✍️ + Otro</button>';
+    }
+
+    function onMgrPhoto(ev) {
+      const f = ev.target.files[0]; if (!f) { return; }
+      const r = new FileReader();
+      r.onload = e => {
+        const i = new Image();
+        i.onload = () => {
+          const mx = 850; let w = i.width, h = i.height;
+          if (w > mx || h > mx) { if (w > h) { h = Math.round(h*mx/w); w = mx; } else { w = Math.round(w*mx/h); h = mx; } }
+          const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(i, 0, 0, w, h);
+          FOTO_B64 = cv.toDataURL('image/jpeg', 0.66);
+          const p = document.getElementById('mPrev'); p.src = FOTO_B64; p.style.display = 'block';
+          saveMgrDraft();
+        };
+        i.src = e.target.result;
+      };
+      r.readAsDataURL(f);
+    }
+
+    function badgeSt(s) {
+      if (s === 'Cerrado') return '<span class="pill" style="background:rgba(16,185,129,0.2);color:#34d399;">✅ Resuelto / Cerrado</span>';
+      if (s === 'En Proceso') return '<span class="pill" style="background:rgba(245,158,11,0.2);color:#fbbf24;">🟡 En Proceso</span>';
+      if (s === 'Asignado') return '<span class="pill" style="background:rgba(56,189,248,0.2);color:#38bdf8;">👷 Asignado</span>';
+      return '<span class="pill" style="background:rgba(239,68,68,0.2);color:#f87171;">🆕 Solicitado</span>';
+    }
+
+    const MGR_PUSH_KEY = 'cp_gerente_os_appid_v1';
+    let _osMgrLoaded = false;
+    let _mgrReqBooted = false;
+    let _mgrReqStates = new Map();
+
+    function playMgrChime() {
+      try { if (navigator.vibrate) navigator.vibrate([220, 120, 260]); } catch {}
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ac = new AC();
+        [0, 0.18].forEach((d, idx) => {
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = 'sine'; o.frequency.value = idx === 0 ? 660 : 880;
+          g.gain.setValueAtTime(0.001, ac.currentTime + d);
+          g.gain.exponentialRampToValueAtTime(0.28, ac.currentTime + d + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d + 0.16);
+          o.connect(g); g.connect(ac.destination);
+          o.start(ac.currentTime + d); o.stop(ac.currentTime + d + 0.17);
+        });
+      } catch {}
+    }
+
+    function syncMgrPushTag() {
+      const cx = norm((PROF && PROF.complejo) || '').replace(/ +/g, ' ').trim();
+      if (!window.OneSignalDeferred || !_osMgrLoaded) return;
+      window.OneSignalDeferred.push(async function(OneSignal) {
+        try {
+          const tags = { rol: 'gerente' };
+          if (cx) tags.complejo = cx;
+          await OneSignal.User.addTags(tags);
+        } catch {}
+      });
+    }
+
+    function updateMgrPushBtn(granted) {
+      const btn = document.getElementById('btnMgrPush');
+      if (!btn) return;
+      if (granted) {
+        btn.textContent = '🔔 Push OK';
+        btn.style.background = '#065f46';
+        btn.style.borderColor = '#10b981';
+        btn.style.color = '#ecfdf5';
+      }
+    }
+
+    function initOneSignalMgr() {
+      const appId = ((EMBEDDED_CONFIG && EMBEDDED_CONFIG.onesignalAppId) || safeGet(MGR_PUSH_KEY, '') || '').trim();
+      const isWeb = (location.protocol === 'https:' || location.hostname === 'localhost') && location.hostname.indexOf('script.google') === -1;
+      if (!appId || !isWeb || _osMgrLoaded) return;
+      _osMgrLoaded = true;
+      const baseScope = location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1);
+      const swPath = (baseScope.charAt(0) === '/' ? baseScope.slice(1) : baseScope) + 'OneSignalSDKWorker.js';
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(async function(OneSignal) {
+        try {
+          await OneSignal.init({
+            appId: appId,
+            serviceWorkerPath: swPath,
+            serviceWorkerParam: { scope: baseScope },
+            notifyButton: { enable: false }
+          });
+          syncMgrPushTag();
+          updateMgrPushBtn(OneSignal.Notifications.permission);
+          OneSignal.Notifications.addEventListener('permissionChange', p => updateMgrPushBtn(p));
+        } catch {}
+      });
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+      sc.defer = true;
+      document.head.appendChild(sc);
+    }
+
+    function enableMgrPush() {
+      playMgrChime();
+      const isWeb = (location.protocol === 'https:' || location.hostname === 'localhost') && location.hostname.indexOf('script.google') === -1;
+      const appId = ((EMBEDDED_CONFIG && EMBEDDED_CONFIG.onesignalAppId) || safeGet(MGR_PUSH_KEY, '') || '').trim();
+      if (!isWeb) {
+        alert('🔔 Alerta activa mientras tengas abierta la app.');
+        return;
+      }
+      if (!appId) {
+        alert('⏳ Falta vincular el App ID de OneSignal en Jefatura.');
+        return;
+      }
+      initOneSignalMgr();
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(async function(OneSignal) {
+        try {
+          await OneSignal.Notifications.requestPermission();
+          syncMgrPushTag();
+          updateMgrPushBtn(OneSignal.Notifications.permission);
+          if (OneSignal.Notifications.permission) {
+            alert('✅ Avisos activados: te notificaremos cuando el técnico tome o cierre tu solicitud.');
+          } else {
+            alert('⚠️ Permiso de notificación bloqueado en el navegador.');
+          }
+        } catch (err) { alert('⚠️ Error Push: ' + (err.message || err)); }
+      });
+    }
+
+    function renderMgrList() {
+      const cxF = norm(document.getElementById('mCx').value.trim());
+      const list = (ALL_REQS || []).filter(r => !cxF || norm(r.complejo).includes(cxF)).slice().reverse();
+      document.getElementById('mList').innerHTML = list.length ? list.map(r => {
+        const fSol = [r.fecha ? String(r.fecha).slice(0, 10) : '', r.hora || ''].filter(Boolean).join(' ');
+        const fTom = (r.fechaTomada || r.horaInicioTomada)
+          ? ('⏱️ Tomado: ' + [r.fechaTomada ? String(r.fechaTomada).slice(0, 10) : '', r.horaInicioTomada || ''].filter(Boolean).join(' '))
+          : '';
+        const fCie = (r.estado === 'Cerrado' || r.otFechaCierre || r.fechaCierre || r.otHoraFin)
+          ? ('✅ Cerrado: ' + [r.otFechaCierre || (r.fechaCierre ? String(r.fechaCierre).slice(0, 10) : ''), r.otHoraFin ? ('a las ' + r.otHoraFin) : '', r.otDuracionMin ? ('(' + r.otDuracionMin + ' min)') : ''].filter(Boolean).join(' '))
+          : '';
+        return '<div class="req-item"'+(r.riesgoPersonal?' style="border-color:#dc2626;"':'')+'>'+
+          '<div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;"><strong>'+esc(r.complejo)+(r.sala?' · '+esc(r.sala):'')+(r.areaZona&&norm(r.areaZona)!==norm(r.sala)?' · '+esc(r.areaZona):'')+(r.equipo?' · '+esc(r.equipo):'')+'</strong><span>'+(r.riesgoPersonal?'<span class="pill" style="background:rgba(239,68,68,0.22);color:#fca5a5;margin-right:4px;">🚨 RIESGO SST</span>':'')+badgeSt(r.estado)+'</span></div>' +
+          '<div style="font-size:0.78rem;color:#94a3b8;margin-top:3px;">📅 Enviado: '+esc(fSol || '—')+' · Prioridad: <strong>'+esc(r.prioridad)+'</strong>'+(r.tecnicoAsignado?' · Técnico: <strong style="color:#34d399;">'+esc(r.tecnicoAsignado)+'</strong>':' · Esperando asignación de Jefatura')+'</div>' +
+          (fTom || fCie ? '<div style="font-size:0.78rem;color:#bae6fd;margin-top:3px;">'+[fTom, fCie].filter(Boolean).map(esc).join(' &nbsp;|&nbsp; ')+'</div>' : '') +
+          '<div style="margin-top:4px;">'+esc(r.descripcion)+'</div>' +
+          (r.otDescripcion && r.otDescripcion !== r.descripcion ? '<div style="margin-top:4px;color:#86efac;font-size:0.8rem;background:rgba(16,185,129,0.08);padding:6px 8px;border-radius:6px;border:1px solid rgba(16,185,129,0.25);">🔧 <strong>Trabajo realizado:</strong> '+esc(r.otDescripcion)+'</div>' : '') +
+          (r.notasJefatura?'<div style="margin-top:4px;color:#93c5fd;font-size:0.78rem;">💬 Jefatura: '+esc(r.notasJefatura)+'</div>':'') +
+          ((r.fotoUrl || r.otFotoDespuesUrl) ? '<div style="margin-top:5px;display:flex;gap:12px;flex-wrap:wrap;">'+(r.fotoUrl?'<a href="'+esc(r.fotoUrl)+'" target="_blank" style="color:#38bdf8;font-size:0.78rem;">📷 Foto reporte</a>':'')+(r.otFotoDespuesUrl?'<a href="'+esc(r.otFotoDespuesUrl)+'" target="_blank" style="color:#34d399;font-size:0.78rem;font-weight:700;">✅ Ver foto trabajo terminado</a>':'')+'</div>' : '') +
+          '</div>';
+      }).join('') : '<div style="color:#94a3b8;font-size:0.84rem;padding:8px 0;">Sin solicitudes registradas aún para este complejo.</div>';
+    }
+
+    async function pullMgrReqs(silent) {
+      if (!EMBEDDED_CONFIG.webhookUrl) return;
+      try {
+        const u = EMBEDDED_CONFIG.webhookUrl + (EMBEDDED_CONFIG.webhookUrl.includes('?') ? '&' : '?') + 'sheetUrl=' + encodeURIComponent(EMBEDDED_CONFIG.sheetUrl || '') + '&t=' + Date.now();
+        const res = await fetch(u);
+        const data = await res.json();
+        if (data && data.ok) {
+          if (data.catalogos && Array.isArray(data.catalogos.complejosMeta) && data.catalogos.complejosMeta.length) {
+            data.catalogos.complejosMeta.forEach(m => {
+              const ex = (EMBEDDED_CATALOGS.complejos || []).find(c => norm(c.nombre) === norm(m.nombre));
+              if (ex) { ex.salas = m.salas || ex.salas || 0; if (Array.isArray(m.salasEspeciales)) ex.salasEspeciales = m.salasEspeciales; }
+              else EMBEDDED_CATALOGS.complejos.push(m);
+            });
+            renderMCxChips();
+            renderMgrSalaChips();
+          }
+          if (data.pushPublic && data.pushPublic.onesignalAppId) {
+            EMBEDDED_CONFIG.onesignalAppId = data.pushPublic.onesignalAppId;
+            safeSet(MGR_PUSH_KEY, data.pushPublic.onesignalAppId);
+            initOneSignalMgr();
+          }
+          if (Array.isArray(data.solicitudes)) {
+            const cxF = norm((PROF && PROF.complejo) || '');
+            let changedForMe = false;
+            data.solicitudes.forEach(s => {
+              const prevSt = _mgrReqStates.get(s.id);
+              if (_mgrReqBooted && prevSt && prevSt !== s.estado && (s.estado === 'En Proceso' || s.estado === 'Cerrado') && (!cxF || norm(s.complejo) === cxF)) {
+                changedForMe = true;
+              }
+              _mgrReqStates.set(s.id, s.estado);
+            });
+            _mgrReqBooted = true;
+            ALL_REQS = data.solicitudes;
+            safeSet(M_CACHE_KEY, ALL_REQS);
+            document.getElementById('mStPill').textContent = '🟢 Conectado';
+            renderMgrList();
+            if (changedForMe) playMgrChime();
+          } else {
+            document.getElementById('mStPill').textContent = '⚠️ Falta actualizar Apps Script';
+            if (!silent) alert('⚠️ Tu Apps Script todavía tiene la versión antigua y no recibe Solicitudes de Gerentes. En Google Sheets ve a Extensiones -> Apps Script, pega el nuevo codigo_apps_script.gs, guarda y en Implementar -> Administrar implementaciones -> lápiz Editar -> elige Nueva versión -> Implementar.');
+          }
+        }
+      } catch (e) { if (!silent) alert('⚠️ No se pudo consultar ahora: ' + e.message); }
+    }
+
+    async function sendMgrReq() {
+      const nom = document.getElementById('mGerente').value.trim();
+      const tel = document.getElementById('mTel').value.trim();
+      const cx = document.getElementById('mCx').value.trim();
+      const arRaw = document.getElementById('mArea').value.trim();
+      const ar = arRaw || M_SALA;
+      const desc = document.getElementById('mDesc').value.trim();
+      if (!nom || !tel || !cx || !ar || !desc) {
+        alert('Completa Tu Cine/Nombre/Teléfono arriba, Sector o Sala y Descripción del problema.');
+        if (!nom || !tel || !cx) toggleMgrProfile(true);
+        return;
+      }
+      if (!EMBEDDED_CONFIG.webhookUrl) {
+        alert('⚠️ Falta la URL de Google Sheets en esta versión.');
+        return;
+      }
+      PROF = { nombre: nom, telefono: tel, complejo: cx };
+      safeSet(M_PROF_KEY, PROF);
+      applyMgrProfileUI();
+      const d = new Date();
+      const req = {
+        id: 'sol_' + Date.now() + '_' + Math.random().toString(36).slice(2,5),
+        estado: 'Solicitado',
+        fecha: d.toISOString().slice(0,10),
+        hora: String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'),
+        complejo: cx, sala: M_SALA, areaZona: ar, equipo: '',
+        prioridad: document.getElementById('mPrio').value,
+        riesgoPersonal: !!document.getElementById('mRiesgo')?.checked,
+        gerente: nom, gerenteTelefono: tel, descripcion: desc,
+        fotoBase64: FOTO_B64, tecnicoAsignado: '', notasJefatura: ''
+      };
+      const btn = document.getElementById('btnMgrSend');
+      btn.disabled = true; btn.textContent = '⏳ Enviando solicitud...';
+      try {
+        await fetch(EMBEDDED_CONFIG.webhookUrl, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ sheetUrl: EMBEDDED_CONFIG.sheetUrl || '', solicitudes: [req] })
+        });
+        await new Promise(r => setTimeout(r, 900));
+        const u = EMBEDDED_CONFIG.webhookUrl + (EMBEDDED_CONFIG.webhookUrl.includes('?') ? '&' : '?') + 'sheetUrl=' + encodeURIComponent(EMBEDDED_CONFIG.sheetUrl || '') + '&t=' + Date.now();
+        const chk = await fetch(u).then(r => r.json()).catch(() => null);
+        if (chk && chk.ok && !Array.isArray(chk.solicitudes)) {
+          document.getElementById('mStPill').textContent = '⚠️ Falta actualizar Apps Script';
+          alert('⚠️ NO llegó a Google Sheets todavía porque falta publicar la Nueva versión de codigo_apps_script.gs en Google Apps Script (Extensiones -> Apps Script -> Guarda -> Implementar -> Administrar implementaciones -> Editar -> Nueva versión -> Implementar).');
+          return;
+        }
+        if (chk && chk.ok && Array.isArray(chk.solicitudes)) {
+          ALL_REQS = chk.solicitudes;
+        } else {
+          ALL_REQS.push(req);
+        }
+        safeSet(M_CACHE_KEY, ALL_REQS);
+        renderMgrList();
+        document.getElementById('mArea').value = '';
+        M_SALA = '';
+        renderMgrSalaChips();
+        document.getElementById('mDesc').value = '';
+        if (document.getElementById('mRiesgo')) document.getElementById('mRiesgo').checked = false;
+        document.getElementById('mFoto').value = '';
+        document.getElementById('mPrev').style.display = 'none';
+        FOTO_B64 = '';
+        saveMgrDraft();
+        const confirmed = chk && Array.isArray(chk.solicitudes) && chk.solicitudes.some(x => x.id === req.id);
+        alert(confirmed
+          ? '✅ Solicitud confirmada y guardada en Google Sheets. Jefatura ya puede verla.'
+          : '⚠️ Se envió el intento, pero no aparece confirmado en Google Sheets aún. Revisa conexión o Apps Script.');
+      } catch (err) {
+        alert('❌ Error al enviar: ' + err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = '📩 Enviar Solicitud a Jefatura de Mantenimiento';
+      }
+    }
+
+    (function initMgr() {
+      const w = document.getElementById('jsWarnMgr'); if (w) w.style.display = 'none';
+      if (PROF.nombre) document.getElementById('mGerente').value = PROF.nombre;
+      if (PROF.telefono) document.getElementById('mTel').value = PROF.telefono;
+      if (PROF.complejo) document.getElementById('mCx').value = PROF.complejo;
+      restoreMgrDraft();
+      applyMgrProfileUI();
+      document.getElementById('mStPill').textContent = EMBEDDED_CONFIG.webhookUrl ? '🟢 Conectado' : '⚠️ Sin URL';
+      renderMCxChips();
+      renderMgrSalaChips();
+      renderMgrList();
+      initOneSignalMgr();
+      pullMgrReqs(true);
+      setInterval(() => { if (!document.hidden) pullMgrReqs(true); }, 35000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) pullMgrReqs(true); });
+    })();
+  </script>
+</body>
+</html>

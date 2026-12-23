@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="theme-color" content="#064e3b" />
+  <link rel="manifest" href="manifest-tecnico.json" />
+  <title>Parte de Trabajo — Terreno</title>
+  <style>
+    :root { --bg:#0b0f19; --panel:#111827; --border:#26324a; --text:#e5e7eb; --muted:#94a3b8; --green:#10b981; --blue:#38bdf8; --amber:#f59e0b; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); padding:12px 12px 40px; }
+    .hdr { background:linear-gradient(135deg,#0f172a,#064e3b); border:1px solid var(--border); border-radius:12px; padding:14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+    .hdr h1 { margin:0; font-size:1.1rem; }
+    .hdr p { margin:2px 0 0; font-size:0.78rem; color:#a7f3d0; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:14px; max-width:760px; margin:0 auto 12px; }
+    .row { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:10px; }
+    label { display:block; font-size:0.78rem; color:var(--muted); font-weight:600; margin-bottom:4px; }
+    input,select,textarea { width:100%; background:#0b1220; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px; font-size:0.95rem; font-family:inherit; }
+    textarea { min-height:76px; resize:vertical; }
+    .tbox { display:flex; gap:6px; }
+    .tbox input { flex:1; }
+    .btn { border:1px solid var(--border); background:#1e293b; color:var(--text); padding:10px 13px; border-radius:8px; font-weight:700; cursor:pointer; font-size:0.86rem; }
+    .btn-go { background:var(--green); color:#022c22; border-color:var(--green); width:100%; padding:14px; font-size:1.05rem; margin-top:6px; }
+    .btn-blue { background:#0284c7; color:#fff; border-color:#0284c7; }
+    .chk { display:flex; align-items:center; gap:8px; background:#0b1220; border:1px solid var(--border); padding:10px; border-radius:8px; font-size:0.88rem; cursor:pointer; }
+    .chk input { width:auto; }
+    .prev { max-width:170px; max-height:130px; border-radius:8px; margin-top:8px; display:none; object-fit:cover; border:1px solid var(--border); }
+    .pill { padding:3px 9px; border-radius:999px; font-size:0.74rem; font-weight:700; background:rgba(16,185,129,0.18); color:#34d399; }
+    .pill.warn { background:rgba(245,158,11,0.2); color:#fbbf24; }
+    .pend-item { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; background:#0b1220; border:1px solid rgba(245,158,11,0.35); border-radius:8px; margin-top:6px; font-size:0.84rem; }
+    .avatar-btn { display:flex; align-items:center; gap:8px; background:#0b1220; border:1px solid var(--border); padding:4px 10px 4px 5px; border-radius:999px; cursor:pointer; color:var(--text); }
+    .avatar-img { width:34px; height:34px; border-radius:50%; object-fit:cover; background:#1e293b; border:1px solid var(--green); }
+    .sala-box { background:#0b1220; border:1px solid #1e3a8a; border-radius:10px; padding:10px; margin-bottom:10px; }
+    .chip-wrap { display:flex; flex-wrap:wrap; gap:6px; margin-top:4px; }
+    .chip-btn { border:1px solid #334155; background:#0f172a; color:#e2e8f0; padding:6px 10px; border-radius:8px; font-size:0.8rem; font-weight:700; cursor:pointer; }
+    .chip-btn.on { background:#059669; color:#fff; border-color:#10b981; }
+    .chip-btn.on-blue { background:#0284c7; color:#fff; border-color:#38bdf8; }
+    .screen-bar { background:#020617; border:1px solid #475569; border-radius:6px; text-align:center; font-size:0.74rem; font-weight:800; color:#cbd5e1; padding:5px; letter-spacing:1px; margin-bottom:8px; }
+    .seat-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); gap:6px; margin-top:8px; }
+    .seat-btn { position:relative; border:1px solid #334155; background:#0f172a; color:#e2e8f0; padding:8px 4px; border-radius:8px; font-weight:800; font-size:0.82rem; cursor:pointer; text-align:center; }
+    .seat-btn.sel { background:#059669; border-color:#34d399; color:#fff; }
+    .seat-btn.warn { border-color:#f59e0b; color:#fde68a; }
+    .seat-btn.blk { border-style:dashed; border-color:#ef4444; color:#fca5a5; }
+    .seat-tag { display:inline-flex; align-items:center; gap:4px; background:#065f46; color:#ecfdf5; border:1px solid #10b981; padding:3px 8px; border-radius:999px; font-size:0.78rem; font-weight:700; }
+  </style>
+</head>
+<body>
+  <div id="jsBlockedWarn" class="card" style="background:#451a03; border:1px solid #f59e0b; color:#fef3c7;">
+    <strong>⚠️ Estás viendo el archivo en el visor simple de WhatsApp/Android (que bloquea botones y listas).</strong><br>
+    <span style="font-size:0.84rem;">Para que funcione al 100% con cámara, cines y envío a Google Sheets, toca los <strong>3 puntos (⋮) → Abrir con Chrome</strong> o usa el <strong>Link Web Técnico</strong> que te envíe Jefatura.</span>
+  </div>
+  <div class="card" style="padding:0; background:none; border:none;">
+    <div class="hdr">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button type="button" class="avatar-btn" onclick="toggleProfileCard()" title="Editar mi ficha / foto">
+          <img id="hdrAvatarImg" class="avatar-img" style="display:none;" alt="Foto" />
+          <span id="hdrAvatarIni" class="avatar-img" style="display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:0.82rem;color:#34d399;">👤</span>
+          <div style="text-align:left;">
+            <div style="font-size:0.88rem; font-weight:800;" id="hdrTecName">Configurar mi ficha</div>
+            <div style="font-size:0.7rem; color:#a7f3d0;" id="hdrTecTel">Toca aquí para poner tu foto y número</div>
+          </div>
+        </button>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <button type="button" id="btnCompraHeader" class="btn" style="padding:6px 10px; font-size:0.78rem; background:#78350f; border-color:#f59e0b; color:#fef3c7;" onclick="toggleCompraCard()">🛒 Compra Insumos</button>
+        <button type="button" class="btn btn-blue" style="padding:6px 10px; font-size:0.78rem;" onclick="toggleEqCard()">🏭 + Registrar Equipo</button>
+        <button type="button" id="btnTechPush" class="btn" style="padding:6px 10px; font-size:0.78rem; background:#7c2d12; border-color:#f59e0b; color:#ffedd5;" onclick="enableTechPush()">🔔 Alertas</button>
+        <span class="pill" id="stPill">Listo</span>
+        <button id="btnRetry" class="btn" style="display:none; padding:6px 10px; font-size:0.78rem;" onclick="flushQueue()">🔄 Reintentar envío</button>
+      </div>
+    </div>
+    <div id="techShiftBanner" style="display:none; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.45); color:#a7f3d0; border-radius:8px; padding:7px 10px; font-size:0.78rem; margin:-4px 0 8px 0;"></div>
+    <div id="techLiveAlert" style="display:none; background:#7f1d1d; border:2px solid #ef4444; color:#fee2e2; border-radius:10px; padding:10px 12px; font-size:0.84rem; margin-bottom:10px; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <span id="techLiveAlertText">🚨 ¡Nueva solicitud de trabajo asignada!</span>
+      <button type="button" class="btn" style="padding:5px 9px; font-size:0.76rem; background:#dc2626; border-color:#fca5a5; color:#fff;" onclick="document.getElementById('techLiveAlert').style.display='none'">Entendido</button>
+    </div>
+    <div style="font-size:0.76rem; color:var(--muted); margin:-6px 0 8px 4px;" id="subHdr">Completa los datos y presiona Enviar</div>
+  </div>
+
+  <div class="card" id="profileCard" style="display:block; border-color:rgba(16,185,129,0.5);">
+    <strong style="color:#34d399;font-size:0.92rem;">🪪 Mi Ficha de Técnico (se guarda en tu teléfono y se envía a Jefatura)</strong>
+    <div id="profQuickChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"></div>
+    <div class="row" style="margin-top:10px;">
+      <div><label>Tu Nombre Completo *</label><input type="text" id="pNombre" list="dlTTec" placeholder="Ej: Juan Pérez" oninput="onProfInput(); saveDraft();" /></div>
+      <div><label>Tu Teléfono / WhatsApp *</label><input type="tel" id="pTel" placeholder="+56 9 ..." oninput="saveDraft()" /></div>
+      <div><label>Tu Especialidad Principal</label>
+        <select id="pEsp" onchange="saveDraft()">
+          <option value="Climatización">🌬️ Climatización (HVAC)</option>
+          <option value="Refrigeración">❄️ Refrigeración / Frío</option>
+          <option value="Electricidad">⚡ Electricidad</option>
+          <option value="Gasfitería">🚰 Gasfitería / Sanitario</option>
+          <option value="Albañilería">🧱 Albañilería / Obras</option>
+          <option value="Electrónica">🔌 Electrónica / Audio</option>
+          <option value="Multiservicio">🔧 Polivalente / General</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:10px;">
+      <div style="flex:1; min-width:200px;">
+        <label>📷 Tu Fotito de Perfil (Cámara o Galería · pon Nombre y Teléfono primero)</label>
+        <input type="file" accept="image/*" onchange="onAvatarPhoto(event)" />
+      </div>
+      <img id="pAvatarPrev" style="width:62px;height:62px;border-radius:50%;object-fit:cover;border:2px solid var(--green);display:none;" alt="Avatar" />
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="btn" style="background:var(--green); color:#022c22;" onclick="saveProfile()">💾 Guardar mi Ficha</button>
+      <button type="button" class="btn" onclick="document.getElementById('profileCard').style.display='none'">Cerrar</button>
+    </div>
+  </div>
+
+  <div class="card" id="eqCard" style="display:none; border-color:rgba(56,189,248,0.55);">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+      <strong style="color:#38bdf8; font-size:0.92rem;">🏭 Registrar Equipo en Complejo (sin crear parte de trabajo)</strong>
+      <button type="button" class="btn" style="padding:4px 9px; font-size:0.76rem;" onclick="toggleEqCard(false)">✖</button>
+    </div>
+    <div class="row">
+      <div>
+        <label>Complejo / Cine *</label>
+        <input type="text" id="eqTCx" list="dlTCx" placeholder="Toca un cine abajo o escribe..." oninput="renderEqCxChips()" />
+        <div id="eqCxQuickBtns" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
+      </div>
+      <div>
+        <label>Área / Zona *</label>
+        <input type="text" id="eqTArea" list="dlTAreas" placeholder="Ej: Sala 2, Techo, Confitería..." />
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Nombre del Equipo *</label>
+        <input type="text" id="eqTNombre" placeholder="Ej: Chiller, Popera, Cortina..." />
+      </div>
+      <div style="max-width:120px;">
+        <label>Cantidad *</label>
+        <input type="number" id="eqTCant" min="1" value="1" />
+      </div>
+      <div>
+        <label>Especialidad *</label>
+        <select id="eqTEsp">
+          <option value="clima">🌬️ Climatización (HVAC)</option>
+          <option value="frio">❄️ Refrigeración / Frío</option>
+          <option value="palomitas">🍿 Confitería / Poperas</option>
+          <option value="electricidad">⚡ Electricidad</option>
+          <option value="iluminacion">💡 Iluminación</option>
+          <option value="sanitario">🚰 Sanitario / Gasfitería</option>
+          <option value="butacas">💺 Butacas</option>
+          <option value="pintura">🎨 Obras Civiles / Pintura</option>
+          <option value="proyeccion">🎬 Proyección / Audio / Electrónica</option>
+          <option value="otros">🔧 Otros</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>Estado del Equipo *</label>
+        <select id="eqTEstado">
+          <option value="Operativo">🟢 Operativo</option>
+          <option value="Con Observación">🔵 Con Observación</option>
+          <option value="En Falla">🔴 En Falla (falta repuesto / derivar)</option>
+          <option value="Fuera de Servicio">⚫ Fuera de Servicio</option>
+        </select>
+      </div>
+      <div>
+        <label>Nombre del Técnico *</label>
+        <input type="text" id="eqTTec" list="dlTTec" placeholder="Tu nombre" />
+      </div>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label>📷 Fotografía del Equipo (opcional · clave si queda En Falla)</label>
+      <input type="file" id="eqTFoto" accept="image/*" onchange="onEqPhoto(event)" />
+      <img id="eqTPrev" class="prev" alt="Foto equipo" />
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" id="btnEqSend" class="btn btn-blue" onclick="sendEquipment()">💾 Guardar Equipo</button>
+      <button type="button" class="btn" onclick="toggleEqCard(false)">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="card" id="compraCard" style="display:none; border-color:rgba(245,158,11,0.65); background:#171207;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+      <strong id="cmpCardTitle" style="color:#fbbf24; font-size:0.94rem;">🛒 Salida a Comprar Insumos (Caja Chica · Control HH)</strong>
+      <button type="button" class="btn" style="padding:4px 9px; font-size:0.76rem;" onclick="toggleCompraCard(false)">✖</button>
+    </div>
+    <input type="hidden" id="cmpEditId" />
+    <div class="row">
+      <div>
+        <label>Complejo / Cine *</label>
+        <input type="text" id="cmpCx" list="dlTCx" placeholder="Toca un cine o escribe..." oninput="renderCmpCxChips()" />
+        <div id="cmpCxQuickBtns" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
+      </div>
+      <div>
+        <label>Nombre del Técnico *</label>
+        <input type="text" id="cmpTec" list="dlTTec" placeholder="Tu nombre" />
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label>¿Qué vas a comprar? (Insumo / Repuesto) *</label>
+        <input type="text" id="cmpQue" placeholder="Ej: Silicona, pernos, cinta aislante, fusible..." />
+      </div>
+      <div style="max-width:150px;">
+        <label>Fecha</label>
+        <input type="date" id="cmpFecha" />
+      </div>
+      <div>
+        <label>Hora Salida del Cine *</label>
+        <div style="display:flex; gap:6px;">
+          <input type="time" id="cmpIni" oninput="calcCompraDur()" />
+          <button type="button" class="btn" style="padding:8px 10px;" onclick="setCompraNow('cmpIni')">🕒 Ahora</button>
+        </div>
+      </div>
+    </div>
+    <div style="margin-bottom:10px;">
+      <label>Observación / OT relacionada (opcional)</label>
+      <input type="text" id="cmpNota" placeholder="Ej: Para reparar puerta Sala 3 o reposición bodega" />
+    </div>
+    <div id="cmpReturnBox" style="display:block; background:#0b1220; border:1px solid #10b981; border-radius:8px; padding:10px; margin-bottom:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+        <strong style="color:#34d399; font-size:0.86rem;">🏁 Hora de Llegada / Regreso al Cine (para contabilizar HH)</strong>
+        <span id="cmpDurTxt" class="pill warn">⏱️ 0 min</span>
+      </div>
+      <div style="font-size:0.74rem; color:var(--muted); margin-bottom:8px;">Si recién sales a comprar, deja la Hora de Llegada vacía (la marcas al volver). Si ya regresaste, ingrésala ahora para contabilizar las HH al tiro.</div>
+      <div class="row">
+        <div>
+          <label>Hora de Llegada / Regreso</label>
+          <div style="display:flex; gap:6px;">
+            <input type="time" id="cmpFin" oninput="calcCompraDur()" />
+            <button type="button" class="btn" style="padding:8px 10px;" onclick="setCompraNow('cmpFin')">🕒 Ahora</button>
+          </div>
+        </div>
+        <div>
+          <label>Monto Caja Chica ($) (opcional)</label>
+          <input type="number" id="cmpMonto" min="0" placeholder="Ej: 15900" />
+        </div>
+      </div>
+      <div>
+        <label>📷 Foto Boleta o Insumo (opcional)</label>
+        <input type="file" id="cmpFoto" accept="image/*" onchange="onCmpPhoto(event)" />
+        <img id="cmpFotoPrev" class="prev" alt="Boleta compra" />
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" id="btnCompraStart" class="btn" style="background:#f59e0b; color:#1f1300;" onclick="submitCompraStart()">🛒 Registrar Salida a Comprar</button>
+      <button type="button" id="btnCompraFinish" class="btn btn-go" style="display:none; margin-top:0; width:auto; flex:1;" onclick="submitCompraFinish()">✅ Registrar Regreso y Cerrar Compra</button>
+      <button type="button" class="btn" onclick="toggleCompraCard(false)">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="card" id="openCompraCard" style="display:none; border-color:#f59e0b; background:#1c1406;">
+    <strong style="color:#fbbf24; font-size:0.9rem;">🛒 Salida a Comprar Activa (al volver toca "Volví" para cerrar las HH):</strong>
+    <div id="openCompraList"></div>
+  </div>
+
+  <div class="card" id="assignedReqCard" style="display:none; border-color:rgba(56,189,248,0.55);">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <strong style="color:#38bdf8; font-size:0.9rem;">📩 Trabajos Derivados por Jefatura:</strong>
+      <button type="button" class="btn" style="padding:4px 9px; font-size:0.75rem;" onclick="fetchAssignedReqs()">🔄</button>
+    </div>
+    <div id="assignedReqList"></div>
+  </div>
+
+  <div class="card" id="openWorkCard" style="display:none; border-color:rgba(245,158,11,0.5);">
+    <strong style="color:#fbbf24; font-size:0.88rem;">🟡 Trabajos pendientes / en seguimiento en este teléfono:</strong>
+    <div id="openWorkList"></div>
+  </div>
+
+  <div class="card" id="workFormCard">
+    <input type="hidden" id="tEditId" />
+    <input type="hidden" id="tSolicitudId" />
+    <div class="row">
+      <div>
+        <label>Complejo / Cine *</label>
+        <input type="text" id="tCx" list="dlTCx" placeholder="Toca un cine abajo o escribe uno nuevo..." oninput="refreshAreaList(); renderCxChips(); renderSalaSelector(); saveDraft();" />
+        <datalist id="dlTCx"></datalist>
+        <div id="cxQuickBtns" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
+      </div>
+      <div>
+        <label>🎬 ¿Trabajo en Sala?</label>
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="btnSalaNo" class="chip-btn on-blue" style="flex:1; padding:10px;" onclick="setEsSala(false)">🏢 No (Área común)</button>
+          <button type="button" id="btnSalaSi" class="chip-btn" style="flex:1; padding:10px;" onclick="setEsSala(true)">🎬 Sí (En Sala)</button>
+        </div>
+      </div>
+    </div>
+    <div id="tSalaBox" class="sala-box" style="display:none;">
+      <label style="color:#38bdf8;">1. Selecciona la Sala * (configuradas por Jefatura)</label>
+      <div id="tSalaChips" class="chip-wrap" style="margin-bottom:10px;"></div>
+      <div id="tSalaParteWrap" style="display:none;">
+        <label style="color:#38bdf8;">2. Parte / Sector de la Sala * (obligatorio)</label>
+        <div id="tSalaParteChips" class="chip-wrap" style="margin-bottom:8px;"></div>
+        <div id="tSalaParteCustomWrap" style="display:none; margin-bottom:8px;">
+          <input type="text" id="tSalaParteCustom" placeholder="Escribe el nuevo sector dentro de la sala..." oninput="saveDraft()" />
+        </div>
+      </div>
+      <div id="tButacaMapWrap" style="display:none; background:#090d16; border:1px solid #334155; border-radius:8px; padding:10px; margin-top:6px;">
+        <div class="screen-bar">⬛ PANTALLA DEL CINE ⬛ · N° 1 de izq. a der. mirando la pantalla</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+          <button type="button" id="btnButacaGeneral" class="chip-btn" onclick="toggleButacaGeneral()">🌐 General (toda la sala / varias)</button>
+          <span style="font-size:0.74rem; color:var(--muted);">🔥 Reincidente · 🚫 Bloqueada/Pendiente</span>
+        </div>
+        <div id="tSelectedSeatsBox" class="chip-wrap" style="margin-bottom:8px;"></div>
+        <label>Toca la Fila (A, B, C...) para ver sus butacas:</label>
+        <div id="tButacaRowBtns" class="chip-wrap"></div>
+        <div style="margin-top:8px;">
+          <button type="button" class="chip-btn" style="border-color:#0284c7;color:#38bdf8;" onclick="toggleAddRowBox()">➕ Ingresar Fila / Butacas</button>
+          <div id="tAddRowBox" style="display:none;margin-top:8px;padding:8px;background:#0f172a;border:1px solid #334155;border-radius:8px;">
+            <div style="font-size:0.74rem;color:#93c5fd;margin-bottom:6px;">Si falta una fila (ej. H, N, P) o tiene otra cantidad de butacas, ingrésala aquí (queda guardada para la sala; solo Jefatura puede editar/borrar después):</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:end;">
+              <div><label>Fila (Letra)</label><input type="text" id="tNewRowLetter" maxlength="1" placeholder="Ej: H" style="width:72px;padding:7px;text-transform:uppercase;"></div>
+              <div><label>Cant. Butacas</label><input type="number" id="tNewRowSeats" min="1" max="40" placeholder="Ej: 12" style="width:105px;padding:7px;"></div>
+              <button type="button" class="btn" style="background:var(--green);color:#022c22;padding:8px 12px;" onclick="applyTechRowSeats()">✅ Aplicar</button>
+              <button type="button" class="btn" style="padding:8px 10px;" onclick="toggleAddRowBox(false)">Cancelar</button>
+            </div>
+          </div>
+        </div>
+        <div id="tButacaSeatGrid" class="seat-grid"></div>
+      </div>
+    </div>
+    <div class="row">
+      <div id="tAreaWrap">
+        <label>Área / Zona *</label>
+        <input type="text" id="tArea" list="dlTAreas" placeholder="Ej: Confitería, Baño, Lobby..." oninput="refreshEqList(); saveDraft();" />
+        <datalist id="dlTAreas"></datalist>
+      </div>
+      <div>
+        <label>Equipo / Activo <span id="tEqOptLbl">*</span></label>
+        <input type="text" id="tEquipo" list="dlTEquipos" placeholder="Ej: Chiller, Popera, Proyector..." oninput="saveDraft()" />
+        <datalist id="dlTEquipos"></datalist>
+      </div>
+      <div style="max-width:120px;">
+        <label>Cant. Equipos</label>
+        <input type="number" id="tCant" min="1" value="1" oninput="saveDraft()" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Técnico *</label>
+        <input type="text" id="tTec" list="dlTTec" placeholder="Tu nombre" oninput="saveDraft()" />
+        <datalist id="dlTTec"></datalist>
+      </div>
+      <div>
+        <label>Especialidad</label>
+        <select id="tEsp" onchange="saveDraft()">
+          <option value="clima">🌬️ Climatización (HVAC)</option>
+          <option value="frio">❄️ Refrigeración / Frío</option>
+          <option value="palomitas">🍿 Confitería / Poperas</option>
+          <option value="electricidad">⚡ Electricidad</option>
+          <option value="iluminacion">💡 Iluminación</option>
+          <option value="sanitario">🚰 Sanitario / Gasfitería</option>
+          <option value="butacas">💺 Butacas</option>
+          <option value="pintura">🎨 Obras Civiles / Pintura</option>
+          <option value="proyeccion">🎬 Proyección / Audio / Electrónica</option>
+          <option value="otros">🔧 Otros</option>
+        </select>
+      </div>
+      <div>
+        <label>Tipo de Mantenimiento *</label>
+        <select id="tTipo" onchange="saveDraft()">
+          <option value="Reactivo">🔴 Reactivo (Emergencia / Falla)</option>
+          <option value="Correctivo">🟣 Correctivo (Reparación)</option>
+          <option value="Preventivo">🔵 Preventivo / CBM</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div><label>Fecha</label><input type="date" id="tFecha" onchange="saveDraft()" /></div>
+      <div><label>Hora Inicio * <span id="tIniLock" style="color:#fbbf24;display:none;">🔒 Fijada al Tomar</span></label><div class="tbox"><input type="time" id="tIni" onchange="calcDur(); saveDraft();" /><button type="button" id="btnIniAhora" class="btn btn-blue" onclick="setNow('tIni')">▶ Ahora</button></div></div>
+      <div><label>Hora Término</label><div class="tbox"><input type="time" id="tFin" onchange="calcDur(); saveDraft();" /><button type="button" class="btn" style="background:var(--green); color:#022c22;" onclick="setNow('tFin')">⏹️ Ahora</button></div></div>
+      <div><label>Duración</label><input type="text" id="tDur" readonly placeholder="Automático" style="color:var(--blue); font-weight:700;" /></div>
+    </div>
+
+    <div class="row">
+      <div><label>Materiales Ocupados</label><input type="text" id="tMat" list="dlTMat" placeholder="Ej: Teflón, flexible, LED..." oninput="saveDraft()" /><datalist id="dlTMat"></datalist></div>
+      <div><label>Herramientas Ocupadas</label><input type="text" id="tHerr" list="dlTHerr" placeholder="Ej: Pinza, taladro, manómetro..." oninput="saveDraft()" /><datalist id="dlTHerr"></datalist></div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Estado del Trabajo *</label>
+        <select id="tEstado" onchange="saveDraft()">
+          <option value="Cerrado">✅ Terminado hoy (Cerrado)</option>
+          <option value="Pendiente">🟡 Pendiente / Continúa otro día</option>
+        </select>
+      </div>
+      <label class="chk" style="margin-top:21px;"><input type="checkbox" id="tFalta" onchange="saveDraft()" /><span>🧰 Faltó herramienta o repuesto</span></label>
+      <label class="chk" style="margin-top:21px;"><input type="checkbox" id="tExt" onchange="document.getElementById('boxExt').style.display=this.checked?'block':'none'; saveDraft();" /><span>🚚 ¿Derivado a empresa externa?</span></label>
+    </div>
+
+    <div id="boxExt" style="display:none; margin-bottom:10px;">
+      <label>Empresa Externa / Motivo</label>
+      <input type="text" id="tExtNombre" placeholder="Nombre proveedor externo..." oninput="saveDraft()" />
+    </div>
+
+    <div style="margin-bottom:10px;">
+      <label>Trabajo Realizado / Observación *</label>
+      <textarea id="tDesc" placeholder="Qué se encontró y cómo quedó..." oninput="saveDraft()"></textarea>
+    </div>
+
+    <div class="row" style="margin-bottom:12px;">
+      <div>
+        <label>📷 Foto ANTES (al tomar el equipo)</label>
+        <input type="file" id="tFotoAntes" accept="image/*" onchange="onPhotoAntes(event)" />
+        <img id="tPrevAntes" class="prev" alt="Foto antes" />
+      </div>
+      <div>
+        <label>📷 Foto DESPUÉS (al terminar)</label>
+        <input type="file" id="tFotoDespues" accept="image/*" onchange="onPhotoDespues(event)" />
+        <img id="tPrevDespues" class="prev" alt="Foto después" />
+      </div>
+    </div>
+
+    <button id="btnSend" class="btn btn-go" onclick="sendWork()">💾 Enviar Parte de Trabajo</button>
+  </div>
+
+  <script>
+    const EMBEDDED_CONFIG = {"webhookUrl":"https://script.google.com/macros/s/AKfycbxNC5qcKqX9qBBH5mC2ojoYyBrzmaqBIIlXlpMsN-9kTnuWMjqLxwyM6NuzWIIMl1_F/exec","sheetUrl":"https://docs.google.com/spreadsheets/d/1L1j46ikRSt3hYAEOLriazCQASLPAdMQ_eyBxyyNhVXo/edit"};
+    const EMBEDDED_CATALOGS = {"complejos":[{"id":"cx_copiapo","nombre":"Copiapó","salas":6,"salasEspeciales":[]},{"id":"cx_valparaiso","nombre":"Valparaíso","salas":4,"salasEspeciales":[]},{"id":"cx_costanera","nombre":"Costanera Center","salas":12,"salasEspeciales":["Sala 2 · Prime","Sala Prime","Sala Xtreme"],"totGeneral":5},{"id":"cx_florida","nombre":"Florida Center","salas":14,"salasEspeciales":[],"totGeneral":0},{"id":"cx_1796409657217","nombre":"Independencia","salas":8,"salasEspeciales":[],"totGeneral":0},{"id":"cx_1796395501376","nombre":"Alameda","salas":7,"salasEspeciales":[],"totGeneral":6},{"id":"cx_1796317976546","nombre":"Quilín","salas":6,"salasEspeciales":[],"totGeneral":0},{"id":"cx_curico","nombre":"Curicó","salas":4,"salasEspeciales":[]},{"id":"cx_concepcion","nombre":"Concepción","salas":7,"salasEspeciales":[]},{"id":"cx_temuco","nombre":"Temuco","salas":6,"salasEspeciales":[]},{"id":"cx_valdivia","nombre":"Valdivia","salas":6,"salasEspeciales":[]}],"tecnicos":["David vasquez","Roberto veas","Luis","Álvaro Rodriguez","Alvaro","Juan","Eléctrico A (Florida)","Eléctrico B","Gasfíter","David Vázquez","Equipo Planta"],"areas":["Florida Center","Baño discapacitados hombre","Ingreso","Sala 5","Área general / Pisos","Acceso / Cierre","Lobby","Sala 2","Sala 6","Confitería","Confitería / Cocina","Sector Cajas","Ingreso de personal","Pasillo cine","Techo / Cielo ingreso","Pisos ingreso a salas","Salidas de emergencia"],"equipos":["SYS-CONF-03 (Poperas)","SYS-ELEC-04 (Tableros e Iluminación)","Herramientas y Dotación Técnica","Máquinas Poeras","Tableros Eléctricos","Llave / Grifería baño discapacitados","Sistema de iluminación ingreso","Ventilador / Manejadora Sala 5","Baldosas de piso","Cortina de cierre","Aire acondicionado Lobby","Climatización Sala 2","Climatización / Equipo Sala 6","Ollas de aceite (Poperas)","Extractor","Warmer (vitrina térmica)","Iluminación Sector Cajas","Puerta ingreso personal","Luminaria LED pasillo","Cielo raso / Placa de techo ingreso","Adhesivo antideslizante / Demarcación de piso","Vías de evacuación / Puertas de emergencia"],"assetsMap":[{"complejoId":"cx_florida","complejo":"Florida Center","area":"Florida Center","equipo":"SYS-CONF-03 (Poperas)"},{"complejoId":"cx_florida","complejo":"Florida Center","area":"Florida Center","equipo":"SYS-ELEC-04 (Tableros e Iluminación)"},{"complejoId":"cx_florida","complejo":"Florida Center","area":"Florida Center","equipo":"Herramientas y Dotación Técnica"},{"complejoId":"cx_florida","complejo":"Florida Center","area":"Florida Center","equipo":"Máquinas Poeras"},{"complejoId":"cx_florida","complejo":"Florida Center","area":"Florida Center","equipo":"Tableros Eléctricos"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Baño discapacitados hombre","equipo":"Llave / Grifería baño discapacitados"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Ingreso","equipo":"Sistema de iluminación ingreso"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Sala 5","equipo":"Ventilador / Manejadora Sala 5"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Área general / Pisos","equipo":"Baldosas de piso"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Acceso / Cierre","equipo":"Cortina de cierre"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Lobby","equipo":"Aire acondicionado Lobby"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Sala 2","equipo":"Climatización Sala 2"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Sala 6","equipo":"Climatización / Equipo Sala 6"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Confitería","equipo":"Ollas de aceite (Poperas)"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Confitería / Cocina","equipo":"Extractor"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Confitería","equipo":"Warmer (vitrina térmica)"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Sector Cajas","equipo":"Iluminación Sector Cajas"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Ingreso de personal","equipo":"Puerta ingreso personal"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Pasillo cine","equipo":"Luminaria LED pasillo"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Techo / Cielo ingreso","equipo":"Cielo raso / Placa de techo ingreso"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Pisos ingreso a salas","equipo":"Adhesivo antideslizante / Demarcación de piso"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Salidas de emergencia","equipo":"Vías de evacuación / Puertas de emergencia"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Baño discapacitados hombre","equipo":"Llave / Grifería baño discapacitados"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Ingreso","equipo":"Sistema de iluminación ingreso"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Sala 5","equipo":"Ventilador / Manejadora Sala 5"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Área general / Pisos","equipo":"Baldosas de piso"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Acceso / Cierre","equipo":"Cortina de cierre"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Lobby","equipo":"Aire acondicionado Lobby"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Sala 2","equipo":"Climatización Sala 2"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Sala 6","equipo":"Climatización / Equipo Sala 6"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Confitería","equipo":"Ollas de aceite (Poperas)"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Confitería / Cocina","equipo":"Extractor"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Confitería","equipo":"Warmer (vitrina térmica)"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Sector Cajas","equipo":"Iluminación Sector Cajas"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Ingreso de personal","equipo":"Puerta ingreso personal"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Pasillo cine","equipo":"Luminaria LED pasillo"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Techo / Cielo ingreso","equipo":"Cielo raso / Placa de techo ingreso"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Pisos ingreso a salas","equipo":"Adhesivo antideslizante / Demarcación de piso"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Salidas de emergencia","equipo":"Vías de evacuación / Puertas de emergencia"}],"materiales":[],"herramientas":[]};
+    const Q_KEY = 'cineplanet_tecnico_queue_v1';
+    const SEAT_STATS = {};
+    const DEFAULT_SALA_PARTES = ['Butacas', 'Cabina / Proyección', 'Climatización (HVAC)', 'Iluminación', 'Audio / Pantalla', 'Puertas / Evacuación', 'Piso / Cielo / Muros'];
+    let ES_SALA = false, SAL_SELECTED = '', SAL_PARTE = '', ACTIVE_ROW = 'A', BUTACA_GENERAL = false, SELECTED_SEATS = [], PENDING_SEAT_PATCHES = [];
+    const EQ_Q_KEY = 'cineplanet_tecnico_eq_queue_v1';
+    const OFF_EQ_KEY = 'cineplanet_tecnico_official_eq_v1';
+    const OPEN_KEY = 'cineplanet_tecnico_open_v1';
+    const LEARN_KEY = 'cineplanet_tecnico_learned_v1';
+    const PROF_KEY = 'cineplanet_tecnico_profile_v1';
+    let PHOTO_ANTES_B64 = '';
+    let PHOTO_DESPUES_B64 = '';
+    let EQ_PHOTO_B64 = '';
+    let CMP_FOTO_B64 = '';
+    let AVATAR_B64 = '';
+    function safeGet(k, fb) { try { const v = sessionStorage.getItem(k) || localStorage.getItem(k); return v == null ? fb : v; } catch { return fb; } }
+    function safeSet(k, v) { try { localStorage.setItem(k, v); } catch {} try { sessionStorage.setItem(k, v); } catch {} }
+    let QUEUE = [];
+    let EQ_QUEUE = [];
+    let OFFICIAL_EQ = [];
+    let CLOUD_PROFILES = [];
+    let OPEN_JOBS = [];
+    let LEARNED = [];
+    const DRAFT_KEY = 'cineplanet_tecnico_draft_v1';
+    let PROFILE = { nombre:'', telefono:'', especialidad:'Multiservicio', fotoBase64:'' };
+    try { QUEUE = JSON.parse(safeGet(Q_KEY, '[]')); } catch { QUEUE = []; }
+    try { EQ_QUEUE = JSON.parse(safeGet(EQ_Q_KEY, '[]')); } catch { EQ_QUEUE = []; }
+    try { OFFICIAL_EQ = JSON.parse(safeGet(OFF_EQ_KEY, '[]')); } catch { OFFICIAL_EQ = []; }
+    try { OPEN_JOBS = JSON.parse(safeGet(OPEN_KEY, '[]')); } catch { OPEN_JOBS = []; }
+    try { LEARNED = JSON.parse(safeGet(LEARN_KEY, '[]')); } catch { LEARNED = []; }
+    try { const p = JSON.parse(safeGet(PROF_KEY, 'null')); if (p) PROFILE = p; } catch {}
+
+    function esc(v){ return String(v??'').replace(/[&<>"']/g, s=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s])); }
+    function norm(v){ return String(v||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
+
+    function allAssets(){ return [...OFFICIAL_EQ, ...(EMBEDDED_CATALOGS.assetsMap || []), ...LEARNED]; }
+    function findComplejoMatch(val) {
+      const n = norm((val || '').trim());
+      if (!n) return null;
+      return (EMBEDDED_CATALOGS.complejos || []).find(c => norm(c.nombre) === n || norm(c.id) === n) || null;
+    }
+
+    function getSalaNamesForCx(cxNom) {
+      const m = findComplejoMatch(cxNom);
+      if (!m) return [];
+      const base = [];
+      const esp = (m.salasEspeciales || []).map(x => String(x || '').trim()).filter(Boolean);
+      const espByNum = {};
+      const extraEsp = [];
+      esp.forEach(s => {
+        const mt = s.match(/^sala\s*(\d+)\b/i);
+        if (mt) espByNum[Number(mt[1])] = s;
+        else extraEsp.push(s);
+      });
+      const total = Number(m.salas) || 0;
+      for (let i = 1; i <= total; i++) base.push(espByNum[i] || ('Sala ' + i));
+      extraEsp.forEach(s => { if (!base.some(b => norm(b) === norm(s))) base.push(s); });
+      Object.keys(espByNum).forEach(k => { const s = espByNum[k]; if (Number(k) > total && !base.some(b => norm(b) === norm(s))) base.push(s); });
+      return base;
+    }
+
+    function getSeatCfg(cxNom, salaNom) {
+      const m = findComplejoMatch(cxNom);
+      const cfg = (m && m.butacasConfig) || {};
+      const sc = (cfg.porSala && salaNom && cfg.porSala[salaNom]) || {};
+      const maxRow = String(sc.ultimaFila || cfg.defaultUltimaFila || 'M').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 1) || 'M';
+      const defSeats = Math.max(1, Number(sc.asientos || cfg.defaultAsientos || 16));
+      const exc = Object.assign({}, cfg.excepcionesFilas || {}, sc.excepciones || {});
+      return { maxRow, defSeats, exc };
+    }
+
+    function getRowLetters(maxRow) {
+      const end = Math.max(65, Math.min(90, (maxRow || 'M').charCodeAt(0)));
+      const out = [];
+      for (let c = 65; c <= end; c++) out.push(String.fromCharCode(c));
+      return out;
+    }
+
+    function setEsSala(on) {
+      ES_SALA = !!on;
+      const bNo = document.getElementById('btnSalaNo'), bSi = document.getElementById('btnSalaSi');
+      if (bNo) bNo.className = 'chip-btn' + (ES_SALA ? '' : ' on-blue');
+      if (bSi) bSi.className = 'chip-btn' + (ES_SALA ? ' on' : '');
+      document.getElementById('tSalaBox').style.display = ES_SALA ? 'block' : 'none';
+      document.getElementById('tAreaWrap').style.display = ES_SALA ? 'none' : 'block';
+      document.getElementById('tEqOptLbl').textContent = ES_SALA ? '(opcional en sala)' : '*';
+      if (ES_SALA) renderSalaSelector();
+      saveDraft();
+    }
+
+    function pickSala(s) {
+      SAL_SELECTED = s || '';
+      renderSalaSelector();
+      saveDraft();
+    }
+
+    function renderSalaSelector() {
+      const box = document.getElementById('tSalaChips'), pw = document.getElementById('tSalaParteWrap');
+      if (!box) return;
+      const cx = document.getElementById('tCx').value.trim();
+      const salas = getSalaNamesForCx(cx);
+      if (!cx) { box.innerHTML = '<span style="font-size:0.78rem;color:var(--muted);">Selecciona primero un Complejo arriba.</span>'; pw.style.display = 'none'; return; }
+      if (!salas.length) { box.innerHTML = '<span style="font-size:0.78rem;color:#fbbf24;">⚠️ Jefatura aún no configura las salas de ' + esc(cx) + ' en Maestros.</span>'; pw.style.display = 'none'; return; }
+      if (SAL_SELECTED && !salas.some(x => norm(x) === norm(SAL_SELECTED))) SAL_SELECTED = '';
+      box.innerHTML = salas.map(s => '<button type="button" class="chip-btn' + (norm(SAL_SELECTED) === norm(s) ? ' on' : '') + '" data-s="' + esc(s) + '" onclick="pickSala(this.dataset.s)">🎬 ' + esc(s) + '</button>').join('');
+      pw.style.display = SAL_SELECTED ? 'block' : 'none';
+      if (SAL_SELECTED) renderSalaParteChips();
+      else document.getElementById('tButacaMapWrap').style.display = 'none';
+    }
+
+    function pickSalaParte(p) {
+      SAL_PARTE = p || '';
+      const cw = document.getElementById('tSalaParteCustomWrap');
+      if (cw) cw.style.display = SAL_PARTE === '__otro__' ? 'block' : 'none';
+      if (SAL_PARTE === 'Butacas') {
+        const espEl = document.getElementById('tEsp');
+        if (espEl) espEl.value = 'butacas';
+      }
+      renderSalaParteChips();
+      saveDraft();
+    }
+
+    function renderSalaParteChips() {
+      const box = document.getElementById('tSalaParteChips');
+      if (!box) return;
+      const list = Array.from(new Set([...DEFAULT_SALA_PARTES, ...(EMBEDDED_CATALOGS.salasPartes || [])])).filter(Boolean);
+      const icons = { 'Butacas':'💺 ','Cabina / Proyección':'🎬 ','Climatización (HVAC)':'🌬️ ','Iluminación':'💡 ','Audio / Pantalla':'🔊 ','Puertas / Evacuación':'🚪 ','Piso / Cielo / Muros':'🧱 ' };
+      box.innerHTML = list.map(p => '<button type="button" class="chip-btn' + (SAL_PARTE === p ? ' on' : '') + '" data-p="' + esc(p) + '" onclick="pickSalaParte(this.dataset.p)">' + (icons[p] || '🔧 ') + esc(p) + '</button>').join('') +
+        '<button type="button" class="chip-btn' + (SAL_PARTE === '__otro__' ? ' on-blue' : '') + '" onclick="pickSalaParte(\'__otro__\')">➕ Otro sector</button>';
+      const bm = document.getElementById('tButacaMapWrap');
+      if (bm) bm.style.display = (ES_SALA && SAL_SELECTED && SAL_PARTE === 'Butacas') ? 'block' : 'none';
+      if (ES_SALA && SAL_SELECTED && SAL_PARTE === 'Butacas') renderButacaMap();
+    }
+
+    function toggleButacaGeneral() {
+      BUTACA_GENERAL = !BUTACA_GENERAL;
+      if (BUTACA_GENERAL) SELECTED_SEATS = [];
+      renderButacaMap();
+      saveDraft();
+    }
+    function pickButacaRow(r) { ACTIVE_ROW = r; renderButacaMap(); }
+    function toggleSeat(code) {
+      BUTACA_GENERAL = false;
+      if (SELECTED_SEATS.includes(code)) SELECTED_SEATS = SELECTED_SEATS.filter(x => x !== code);
+      else SELECTED_SEATS.push(code);
+      renderButacaMap();
+      saveDraft();
+    }
+    function removeSeat(code) { SELECTED_SEATS = SELECTED_SEATS.filter(x => x !== code); renderButacaMap(); saveDraft(); }
+    function toggleAddRowBox(force) {
+      const el = document.getElementById('tAddRowBox'); if (!el) return;
+      const show = force === true ? true : (force === false ? false : el.style.display === 'none');
+      el.style.display = show ? 'block' : 'none';
+      if (show) {
+        const rl = document.getElementById('tNewRowLetter');
+        if (rl && !rl.value) rl.value = ACTIVE_ROW || 'H';
+      }
+    }
+    function applyTechRowSeats() {
+      const cx = document.getElementById('tCx').value.trim(), sala = SAL_SELECTED;
+      if (!cx || !sala) { alert('Selecciona Complejo y Sala primero.'); return; }
+      const rowL = (document.getElementById('tNewRowLetter').value || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 1);
+      const seats = Number(document.getElementById('tNewRowSeats').value || 0);
+      if (!rowL) { alert('Ingresa la letra de la fila (ej: H, N, P).'); return; }
+      if (!seats || seats < 1 || seats > 40) { alert('Ingresa una cantidad válida de butacas (1 a 40).'); return; }
+      let m = findComplejoMatch(cx);
+      if (!m) {
+        m = { id: 'cx_' + norm(cx).replace(/[^a-z0-9]+/g, '_'), nombre: cx, salas: 0, salasEspeciales: [], butacasConfig: { defaultUltimaFila: 'M', defaultAsientos: 16, excepcionesFilas: {}, porSala: {} } };
+        EMBEDDED_CATALOGS.complejos = (EMBEDDED_CATALOGS.complejos || []).concat([m]);
+      }
+      if (!m.butacasConfig) m.butacasConfig = { defaultUltimaFila: 'M', defaultAsientos: 16, excepcionesFilas: {}, porSala: {} };
+      if (!m.butacasConfig.porSala) m.butacasConfig.porSala = {};
+      if (!m.butacasConfig.porSala[sala]) {
+        m.butacasConfig.porSala[sala] = { ultimaFila: m.butacasConfig.defaultUltimaFila || 'M', asientos: m.butacasConfig.defaultAsientos || 16, excepciones: {} };
+      }
+      const sc = m.butacasConfig.porSala[sala];
+      if (!sc.excepciones) sc.excepciones = {};
+      const prevExplicit = Number(sc.excepciones[rowL] || (m.butacasConfig.excepcionesFilas && m.butacasConfig.excepcionesFilas[rowL]) || 0);
+      if (prevExplicit && seats < prevExplicit) {
+        alert('La Fila ' + rowL + ' ya tiene ' + prevExplicit + ' butacas registradas. Solo Jefatura puede reducir o borrar filas desde Maestros.');
+        return;
+      }
+      const curMax = String(sc.ultimaFila || m.butacasConfig.defaultUltimaFila || 'M').toUpperCase();
+      if (rowL > curMax) sc.ultimaFila = rowL;
+      sc.excepciones[rowL] = seats;
+      PENDING_SEAT_PATCHES = PENDING_SEAT_PATCHES.filter(p => !(norm(p.sala) === norm(sala) && p.row === rowL));
+      PENDING_SEAT_PATCHES.push({ sala: sala, row: rowL, seats: seats });
+      ACTIVE_ROW = rowL;
+      document.getElementById('tNewRowLetter').value = '';
+      document.getElementById('tNewRowSeats').value = '';
+      toggleAddRowBox(false);
+      renderButacaMap();
+      saveDraft();
+    }
+
+    function renderButacaMap() {
+      const cx = document.getElementById('tCx').value.trim(), sala = SAL_SELECTED;
+      const cfg = getSeatCfg(cx, sala);
+      const rows = getRowLetters(cfg.maxRow);
+      if (!rows.includes(ACTIVE_ROW)) ACTIVE_ROW = rows[0] || 'A';
+      const genBtn = document.getElementById('btnButacaGeneral');
+      if (genBtn) genBtn.className = 'chip-btn' + (BUTACA_GENERAL ? ' on-blue' : '');
+      const selBox = document.getElementById('tSelectedSeatsBox');
+      if (selBox) {
+        if (BUTACA_GENERAL) selBox.innerHTML = '<span class="seat-tag" style="background:#0369a1;border-color:#38bdf8;">🌐 Revisión General de Butacas</span>';
+        else if (SELECTED_SEATS.length) selBox.innerHTML = SELECTED_SEATS.map(s => '<span class="seat-tag">💺 ' + esc(s) + ' <span style="cursor:pointer;margin-left:3px;" data-c="' + esc(s) + '" onclick="removeSeat(this.dataset.c)">✕</span></span>').join('');
+        else selBox.innerHTML = '<span style="font-size:0.76rem;color:#fbbf24;">Obligatorio: elige una fila y toca la(s) butaca(s) o marca General.</span>';
+      }
+      const cxN = norm(cx), salN = norm(sala);
+      const rowBox = document.getElementById('tButacaRowBtns');
+      if (rowBox) {
+        rowBox.innerHTML = rows.map(r => {
+          const hasSel = SELECTED_SEATS.some(s => s.startsWith(r) && /^\d+$/.test(s.slice(1)));
+          const cnt = Number(cfg.exc[r]) || cfg.defSeats;
+          let rowBlk = false, rowWarn = false;
+          for (let n = 1; n <= cnt; n++) {
+            const st = SEAT_STATS[cxN + '||' + salN + '||' + r + n];
+            if (st) { if (st.blocked) rowBlk = true; if (st.count >= 2) rowWarn = true; }
+          }
+          const mk = (rowBlk ? ' 🚫' : (rowWarn ? ' 🔥' : '')) + (hasSel ? ' ✓' : '');
+          return '<button type="button" class="chip-btn' + (ACTIVE_ROW === r ? ' on-blue' : (hasSel ? ' on' : '')) + '" data-r="' + r + '" onclick="pickButacaRow(this.dataset.r)">Fila ' + r + mk + '</button>';
+        }).join('');
+      }
+      const grid = document.getElementById('tButacaSeatGrid');
+      if (grid) {
+        const cnt = Number(cfg.exc[ACTIVE_ROW]) || cfg.defSeats;
+        let html = '';
+        for (let n = 1; n <= cnt; n++) {
+          const code = ACTIVE_ROW + n;
+          const isSel = SELECTED_SEATS.includes(code);
+          const st = SEAT_STATS[cxN + '||' + salN + '||' + code] || { count: 0, blocked: false };
+          const cls = 'seat-btn' + (isSel ? ' sel' : '') + (st.blocked ? ' blk' : (st.count >= 2 ? ' warn' : ''));
+          const badge = st.blocked ? '<div style="font-size:0.62rem;color:#fca5a5;">🚫 Bloq</div>' : (st.count >= 2 ? '<div style="font-size:0.62rem;color:#fbbf24;">🔥' + st.count + '</div>' : '');
+          html += '<button type="button" class="' + cls + '" data-c="' + code + '" onclick="toggleSeat(this.dataset.c)">' + code + badge + '</button>';
+        }
+        grid.innerHTML = html;
+      }
+    }
+
+    function refreshAreaList() {
+      const raw = document.getElementById('tCx').value.trim();
+      const cx = findComplejoMatch(raw);
+      const rawN = norm(raw);
+      const areas = new Set();
+      allAssets().forEach(p => {
+        const match = !rawN || (cx ? (p.complejoId === cx.id || norm(p.complejo) === norm(cx.nombre)) : norm(p.complejo).includes(rawN));
+        if (match && p.area) areas.add(p.area);
+      });
+      if (!areas.size) (EMBEDDED_CATALOGS.areas || []).forEach(a => areas.add(a));
+      document.getElementById('dlTAreas').innerHTML = Array.from(areas).sort().map(a => '<option value="'+esc(a)+'">').join('');
+      refreshEqList();
+    }
+
+    function refreshEqList() {
+      const raw = document.getElementById('tCx').value.trim();
+      const cx = findComplejoMatch(raw);
+      const rawN = norm(raw);
+      const areaQ = norm(document.getElementById('tArea').value);
+      const eqs = new Set();
+      allAssets().forEach(p => {
+        const cxOk = !rawN || (cx ? (p.complejoId === cx.id || norm(p.complejo) === norm(cx.nombre)) : norm(p.complejo).includes(rawN));
+        const arOk = !areaQ || norm(p.area).includes(areaQ);
+        if (cxOk && arOk && p.equipo) eqs.add(p.equipo);
+      });
+      if (!eqs.size) (EMBEDDED_CATALOGS.equipos || []).forEach(e => eqs.add(e));
+      document.getElementById('dlTEquipos').innerHTML = Array.from(eqs).sort().map(e => '<option value="'+esc(e)+'">').join('');
+    }
+
+    function renderOpenJobs() {
+      const cmpBox = document.getElementById('openCompraCard');
+      const cmpListEl = document.getElementById('openCompraList');
+      const openCompras = OPEN_JOBS.filter(j => norm(j.tipoTrabajo).includes('compra'));
+      if (cmpBox && cmpListEl) {
+        if (!openCompras.length) { cmpBox.style.display = 'none'; cmpListEl.innerHTML = ''; }
+        else {
+          cmpBox.style.display = 'block';
+          cmpListEl.innerHTML = openCompras.map(j =>
+            '<div class="pend-item" style="border-color:#f59e0b;"><div><strong>🛒 ' + esc(j.complejo) + ' · ' + esc(j.equipo) + '</strong><br><small>Técnico: ' + esc(j.tecnico) + ' · Salió: ' + esc(j.horaInicio || '--:--') + ' (' + esc(j.fecha) + ')</small></div>' +
+            '<button type="button" class="btn" style="background:var(--green); color:#022c22; padding:7px 11px; font-size:0.8rem; white-space:nowrap;" data-id="' + esc(j.id) + '" onclick="openCompraReturn(this.dataset.id)">🏁 Volví / Cerrar Compra</button></div>'
+          ).join('');
+        }
+      }
+      const box = document.getElementById('openWorkCard');
+      const listEl = document.getElementById('openWorkList');
+      const workJobs = OPEN_JOBS.filter(j => !norm(j.tipoTrabajo).includes('compra'));
+      if (!workJobs.length) { box.style.display = 'none'; return; }
+      box.style.display = 'block';
+      listEl.innerHTML = workJobs.map(j =>
+        '<div class="pend-item"><div><strong>'+esc(j.complejo)+' · '+esc(j.areaZona)+'</strong><br><small>'+esc(j.equipo)+' (desde '+esc(j.fecha)+')</small></div>' +
+        '<button type="button" class="btn btn-blue" style="padding:6px 10px; font-size:0.78rem;" data-id="'+esc(j.id)+'" onclick="resumeOpenJob(this.dataset.id)">🔄 Retomar / Cerrar</button></div>'
+      ).join('');
+    }
+
+    function setCompraNow(id) {
+      const d = new Date();
+      const inp = document.getElementById(id);
+      if (inp) inp.value = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+      calcCompraDur();
+    }
+
+    function calcCompraDur() {
+      const ini = document.getElementById('cmpIni')?.value || '';
+      const fin = document.getElementById('cmpFin')?.value || '';
+      const out = document.getElementById('cmpDurTxt');
+      const editId = document.getElementById('cmpEditId')?.value.trim() || '';
+      const bStart = document.getElementById('btnCompraStart');
+      const bFin = document.getElementById('btnCompraFinish');
+      if (!ini || !fin) {
+        if (out) out.textContent = '⏱️ Pendiente llegada';
+        if (bStart) bStart.style.display = editId ? 'none' : 'inline-block';
+        if (bFin) bFin.style.display = editId ? 'inline-block' : 'none';
+        return null;
+      }
+      const [h1,m1] = ini.split(':').map(Number), [h2,m2] = fin.split(':').map(Number);
+      let mins = (h2 * 60 + m2) - (h1 * 60 + m1);
+      if (mins < 0) mins += 1440;
+      if (out) out.textContent = '⏱️ Tiempo perdido: ' + mins + ' min (' + (mins / 60).toFixed(1) + ' h)';
+      if (bStart) bStart.style.display = 'none';
+      if (bFin) bFin.style.display = 'inline-block';
+      return mins;
+    }
+
+    function onCmpPhoto(ev) {
+      compressImg(ev, 720, 'cmpFotoPrev', b => { CMP_FOTO_B64 = b; });
+    }
+
+    function toggleCompraCard(forceOpen) {
+      const el = document.getElementById('compraCard');
+      if (!el) return;
+      const show = forceOpen === true ? true : (forceOpen === false ? false : el.style.display === 'none');
+      el.style.display = show ? 'block' : 'none';
+      if (show) {
+        document.getElementById('cmpEditId').value = '';
+        document.getElementById('cmpCardTitle').textContent = '🛒 Compra de Insumos (Caja Chica · Control HH Salida/Llegada)';
+        document.getElementById('cmpReturnBox').style.display = 'block';
+        document.getElementById('cmpFecha').value = new Date().toISOString().slice(0,10);
+        document.getElementById('cmpFin').value = '';
+        setCompraNow('cmpIni');
+        document.getElementById('cmpQue').value = '';
+        document.getElementById('cmpNota').value = '';
+        document.getElementById('cmpMonto').value = '';
+        document.getElementById('cmpFoto').value = '';
+        document.getElementById('cmpFotoPrev').style.display = 'none';
+        CMP_FOTO_B64 = '';
+        if (!document.getElementById('cmpTec').value && (PROFILE.nombre || document.getElementById('tTec').value)) {
+          document.getElementById('cmpTec').value = PROFILE.nombre || document.getElementById('tTec').value;
+        }
+        if (!document.getElementById('cmpCx').value && document.getElementById('tCx').value) {
+          document.getElementById('cmpCx').value = document.getElementById('tCx').value;
+        }
+        renderCmpCxChips();
+      }
+    }
+
+    function openCompraReturn(id) {
+      const j = OPEN_JOBS.find(x => x.id === id);
+      if (!j) return;
+      const el = document.getElementById('compraCard');
+      if (el) el.style.display = 'block';
+      document.getElementById('cmpEditId').value = j.id;
+      document.getElementById('cmpCardTitle').textContent = '🏁 Regreso de Compra Caja Chica (Cerrar HH)';
+      document.getElementById('cmpCx').value = j.complejo || '';
+      document.getElementById('cmpTec').value = j.tecnico || PROFILE.nombre || '';
+      document.getElementById('cmpQue').value = j.equipo || '';
+      document.getElementById('cmpFecha').value = j.fecha || new Date().toISOString().slice(0,10);
+      document.getElementById('cmpIni').value = j.horaInicio || '';
+      document.getElementById('cmpNota').value = j.materiales && j.materiales !== j.equipo ? j.materiales : '';
+      document.getElementById('cmpReturnBox').style.display = 'block';
+      setCompraNow('cmpFin');
+      document.getElementById('cmpMonto').value = j.compraMonto || '';
+      document.getElementById('cmpFoto').value = '';
+      document.getElementById('cmpFotoPrev').style.display = 'none';
+      CMP_FOTO_B64 = '';
+      document.getElementById('btnCompraStart').style.display = 'none';
+      document.getElementById('btnCompraFinish').style.display = 'inline-block';
+      renderCmpCxChips();
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function submitCompraStart() {
+      const cx = document.getElementById('cmpCx').value.trim();
+      const tec = document.getElementById('cmpTec').value.trim();
+      const que = document.getElementById('cmpQue').value.trim();
+      const fecha = document.getElementById('cmpFecha').value || new Date().toISOString().slice(0,10);
+      const ini = document.getElementById('cmpIni').value;
+      const nota = document.getElementById('cmpNota').value.trim();
+      if (!cx || !tec || !que || !ini) { alert('Completa Complejo, Técnico, Qué vas a comprar y Hora de Salida.'); return; }
+      const cxMatch = findComplejoMatch(cx);
+      const cxId = cxMatch ? cxMatch.id : ('cx_' + norm(cx).replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
+      const reg = {
+        id: 'cmp_' + Date.now() + '_' + Math.random().toString(36).slice(2,5),
+        estadoOt: 'Pendiente',
+        fecha: fecha,
+        fechaCierre: '',
+        complejoId: cxId, complejo: cx, sala: '', butacas: '',
+        areaZona: 'Compra Insumos (Caja Chica)', equipo: que, cantidad: 1,
+        especialidad: 'caja_chica', tipoTrabajo: 'Compra Insumos',
+        horaInicio: ini, horaFin: '', duracionMin: null,
+        tecnico: tec, tecnicoTelefono: PROFILE.telefono || '',
+        tecnicoFotoBase64: (!PROFILE._avatarSent && PROFILE.fotoBase64) ? PROFILE.fotoBase64 : '',
+        materiales: nota || que, herramientas: 'Caja Chica', faltaRecurso: false, derivadoExterna: false, empresaExterna: '',
+        compraMonto: '',
+        descripcion: '[Salida a compra Caja Chica · ' + ini + '] ' + que + (nota ? (' · ' + nota) : ''),
+        fotoAntesBase64: '', fotoDespuesBase64: '', fotoBase64: '', fotoUrl: ''
+      };
+      safeSet('cineplanet_last_tecnico', tec);
+      OPEN_JOBS.unshift(reg);
+      safeSet(OPEN_KEY, JSON.stringify(OPEN_JOBS));
+      renderOpenJobs();
+      QUEUE = QUEUE.filter(x => x.id !== reg.id);
+      QUEUE.push(reg);
+      safeSet(Q_KEY, JSON.stringify(QUEUE));
+      updateQueueUI();
+      toggleCompraCard(false);
+      await flushQueue(false, 'Salida a comprar');
+    }
+
+    async function submitCompraFinish() {
+      const editId = document.getElementById('cmpEditId').value.trim();
+      const prev = OPEN_JOBS.find(x => x.id === editId);
+      const cx = document.getElementById('cmpCx').value.trim();
+      const tec = document.getElementById('cmpTec').value.trim();
+      const que = document.getElementById('cmpQue').value.trim();
+      const fecha = (prev && prev.fecha) || document.getElementById('cmpFecha').value || new Date().toISOString().slice(0,10);
+      const ini = document.getElementById('cmpIni').value || (prev && prev.horaInicio) || '';
+      const fin = document.getElementById('cmpFin').value;
+      const nota = document.getElementById('cmpNota').value.trim();
+      const monto = document.getElementById('cmpMonto').value.trim();
+      if (!cx || !tec || !que || !ini || !fin) { alert('Completa Hora de Regreso y datos de la compra.'); return; }
+      const dur = calcCompraDur();
+      const hoy = new Date().toISOString().slice(0,10);
+      const cxMatch = findComplejoMatch(cx);
+      const cxId = cxMatch ? cxMatch.id : ('cx_' + norm(cx).replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''));
+      const reg = {
+        id: editId || ('cmp_' + Date.now() + '_' + Math.random().toString(36).slice(2,5)),
+        estadoOt: 'Cerrado',
+        fecha: fecha,
+        fechaCierre: hoy,
+        complejoId: cxId, complejo: cx, sala: '', butacas: '',
+        areaZona: 'Compra Insumos (Caja Chica)', equipo: que, cantidad: 1,
+        especialidad: 'caja_chica', tipoTrabajo: 'Compra Insumos',
+        horaInicio: ini, horaFin: fin, duracionMin: dur,
+        tecnico: tec, tecnicoTelefono: PROFILE.telefono || '',
+        tecnicoFotoBase64: (!PROFILE._avatarSent && PROFILE.fotoBase64) ? PROFILE.fotoBase64 : '',
+        materiales: [que, monto ? ('$' + monto) : '', nota].filter(Boolean).join(' · '),
+        herramientas: 'Caja Chica', faltaRecurso: false, derivadoExterna: false, empresaExterna: '',
+        compraMonto: monto,
+        descripcion: '[Compra Caja Chica ' + ini + ' → ' + fin + ' (' + dur + ' min perdidos)] ' + que + (monto ? (' · Monto: $' + monto) : '') + (nota ? (' · ' + nota) : ''),
+        fotoAntesBase64: '', fotoDespuesBase64: CMP_FOTO_B64, fotoBase64: CMP_FOTO_B64, fotoUrl: ''
+      };
+      OPEN_JOBS = OPEN_JOBS.filter(x => x.id !== reg.id);
+      safeSet(OPEN_KEY, JSON.stringify(OPEN_JOBS));
+      renderOpenJobs();
+      QUEUE = QUEUE.filter(x => x.id !== reg.id);
+      QUEUE.push(reg);
+      safeSet(Q_KEY, JSON.stringify(QUEUE));
+      updateQueueUI();
+      toggleCompraCard(false);
+      await flushQueue(false, 'Regreso de compra');
+    }
+
+    function resumeOpenJob(id) {
+      const j = OPEN_JOBS.find(x => x.id === id);
+      if (!j) return;
+      document.getElementById('tEditId').value = j.id;
+      document.getElementById('tSolicitudId').value = j.solicitudId || '';
+      document.getElementById('subHdr').textContent = '🔄 Retomando trabajo del ' + j.fecha + ' (actualizará la misma orden)';
+      document.getElementById('tCx').value = j.complejo || '';
+      refreshAreaList();
+      if (j.sala) {
+        SAL_SELECTED = j.sala;
+        const pName = String(j.areaZona || '').split('(')[0].trim();
+        SAL_PARTE = pName || '';
+        if (j.butacas === 'General') { BUTACA_GENERAL = true; SELECTED_SEATS = []; }
+        else if (j.butacas) { BUTACA_GENERAL = false; SELECTED_SEATS = String(j.butacas).split(',').map(x => x.trim().toUpperCase()).filter(Boolean); }
+        setEsSala(true);
+      } else {
+        setEsSala(false);
+        document.getElementById('tArea').value = j.areaZona || '';
+      }
+      refreshEqList();
+      document.getElementById('tEquipo').value = j.equipo || '';
+      document.getElementById('tCant').value = j.cantidad || 1;
+      document.getElementById('tEsp').value = j.especialidad || 'otros';
+      document.getElementById('tTipo').value = j.tipoTrabajo || 'Reactivo';
+      document.getElementById('tMat').value = j.materiales || '';
+      document.getElementById('tHerr').value = j.herramientas || '';
+      document.getElementById('tEstado').value = 'Cerrado';
+      document.getElementById('tDesc').value = (j.descripcion || '') + '\n[Avance ' + new Date().toISOString().slice(0,10) + ']: ';
+      setStartTimeLocked(!!j.solicitudId, j.horaInicio || '');
+      const fEl = document.getElementById('workFormCard');
+      if (fEl && fEl.scrollIntoView) fEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function toggleProfileCard(forceOpen) {
+      const el = document.getElementById('profileCard');
+      el.style.display = forceOpen === true ? 'block' : (el.style.display === 'none' ? 'block' : 'none');
+    }
+
+    function toggleEqCard(forceOpen) {
+      const el = document.getElementById('eqCard');
+      if (!el) return;
+      const show = forceOpen === true ? true : (forceOpen === false ? false : el.style.display === 'none');
+      el.style.display = show ? 'block' : 'none';
+      if (show) {
+        if (!document.getElementById('eqTTec').value && (PROFILE.nombre || document.getElementById('tTec').value)) {
+          document.getElementById('eqTTec').value = PROFILE.nombre || document.getElementById('tTec').value;
+        }
+        if (!document.getElementById('eqTCx').value && document.getElementById('tCx').value) {
+          document.getElementById('eqTCx').value = document.getElementById('tCx').value;
+        }
+        renderEqCxChips();
+      }
+    }
+
+    function applyProfileUI() {
+      const nom = PROFILE.nombre || '';
+      const tel = PROFILE.telefono || '';
+      const img = document.getElementById('hdrAvatarImg');
+      const ini = document.getElementById('hdrAvatarIni');
+      document.getElementById('hdrTecName').textContent = nom || 'Configurar mi ficha';
+      document.getElementById('hdrTecTel').textContent = tel ? ('📞 ' + tel + (PROFILE.especialidad ? ' · ' + PROFILE.especialidad : '')) : 'Toca aquí para poner tu foto y número';
+      if (PROFILE.fotoBase64) {
+        img.src = PROFILE.fotoBase64; img.style.display = 'inline-block'; ini.style.display = 'none';
+        const pv = document.getElementById('pAvatarPrev'); pv.src = PROFILE.fotoBase64; pv.style.display = 'block';
+      } else {
+        img.style.display = 'none'; ini.style.display = 'inline-flex';
+        ini.textContent = nom ? nom.slice(0,2).toUpperCase() : '👤';
+      }
+      if (nom) {
+        document.getElementById('pNombre').value = nom;
+        document.getElementById('tTec').value = nom;
+        if (document.getElementById('eqTTec')) document.getElementById('eqTTec').value = nom;
+      }
+      if (tel) document.getElementById('pTel').value = tel;
+      if (PROFILE.especialidad) document.getElementById('pEsp').value = PROFILE.especialidad;
+      syncTechPushTag();
+    }
+
+    function compressImg(ev, max, prevId, onDone) {
+      const f = ev.target.files[0];
+      if (!f) { onDone(''); return; }
+      const rd = new FileReader();
+      rd.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > max || h > max) { if (w > h) { h = Math.round(h*max/w); w = max; } else { w = Math.round(w*max/h); h = max; } }
+          const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+          cv.getContext('2d').drawImage(img, 0, 0, w, h);
+          const b64 = cv.toDataURL('image/jpeg', max <= 300 ? 0.7 : 0.65);
+          const pv = document.getElementById(prevId);
+          if (pv) { pv.src = b64; pv.style.display = 'block'; }
+          onDone(b64);
+        };
+        img.src = e.target.result;
+      };
+      rd.readAsDataURL(f);
+    }
+
+    function saveDraft() {
+      try {
+        const d = {
+          pNombre: document.getElementById('pNombre').value,
+          pTel: document.getElementById('pTel').value,
+          pEsp: document.getElementById('pEsp').value,
+          tCx: document.getElementById('tCx').value,
+          tArea: document.getElementById('tArea').value,
+          tEquipo: document.getElementById('tEquipo').value,
+          tCant: document.getElementById('tCant').value,
+          tTec: document.getElementById('tTec').value,
+          tEsp: document.getElementById('tEsp').value,
+          tTipo: document.getElementById('tTipo').value,
+          tFecha: document.getElementById('tFecha').value,
+          tIni: document.getElementById('tIni').value,
+          tFin: document.getElementById('tFin').value,
+          tMat: document.getElementById('tMat').value,
+          tHerr: document.getElementById('tHerr').value,
+          tEstado: document.getElementById('tEstado').value,
+          tFalta: document.getElementById('tFalta').checked,
+          tExt: document.getElementById('tExt').checked,
+          tExtNombre: document.getElementById('tExtNombre').value,
+          tDesc: document.getElementById('tDesc').value,
+          esSala: ES_SALA,
+          sala: SAL_SELECTED,
+          salaParte: SAL_PARTE,
+          salaParteCustom: document.getElementById('tSalaParteCustom') ? document.getElementById('tSalaParteCustom').value : '',
+          butacaGeneral: BUTACA_GENERAL,
+          selectedSeats: SELECTED_SEATS,
+          av: AVATAR_B64 || PROFILE.fotoBase64 || '',
+          fa: PHOTO_ANTES_B64,
+          fd: PHOTO_DESPUES_B64
+        };
+        safeSet(DRAFT_KEY, JSON.stringify(d));
+      } catch {}
+    }
+
+    function restoreDraft() {
+      try {
+        const d = JSON.parse(safeGet(DRAFT_KEY, 'null'));
+        if (!d) return;
+        ['pNombre','pTel','pEsp','tCx','tArea','tEquipo','tCant','tTec','tEsp','tTipo','tFecha','tIni','tFin','tMat','tHerr','tEstado','tExtNombre','tDesc','tSalaParteCustom'].forEach(id => {
+          if (d[id] !== undefined && d[id] !== '' && document.getElementById(id)) document.getElementById(id).value = d[id];
+        });
+        if (d.esSala) {
+          SAL_SELECTED = d.sala || '';
+          SAL_PARTE = d.salaParte || '';
+          BUTACA_GENERAL = !!d.butacaGeneral;
+          SELECTED_SEATS = Array.isArray(d.selectedSeats) ? d.selectedSeats : [];
+          setEsSala(true);
+        }
+        if (d.tFalta) document.getElementById('tFalta').checked = true;
+        if (d.tExt) { document.getElementById('tExt').checked = true; document.getElementById('boxExt').style.display = 'block'; }
+        if (d.av) { AVATAR_B64 = d.av; const p = document.getElementById('pAvatarPrev'); p.src = d.av; p.style.display = 'block'; }
+        if (d.fa) { PHOTO_ANTES_B64 = d.fa; const p = document.getElementById('tPrevAntes'); p.src = d.fa; p.style.display = 'block'; }
+        if (d.fd) { PHOTO_DESPUES_B64 = d.fd; const p = document.getElementById('tPrevDespues'); p.src = d.fd; p.style.display = 'block'; }
+        calcDur();
+      } catch {}
+    }
+
+    function renderProfChips() {
+      const box = document.getElementById('profQuickChips');
+      if (!box) return;
+      const list = (CLOUD_PROFILES || []).filter(p => p && p.nombre);
+      if (!list.length) { box.innerHTML = ''; return; }
+      box.innerHTML = '<span style="font-size:0.74rem;color:var(--muted);width:100%;">Toca tu nombre si ya guardaste ficha antes:</span>' +
+        list.map(p => '<button type="button" class="btn" style="padding:4px 9px;font-size:0.76rem;" data-nom="'+esc(p.nombre)+'" onclick="pickProfChip(this.dataset.nom)">👷 '+esc(p.nombre)+'</button>').join('');
+    }
+
+    function pickProfChip(nom) {
+      const p = (CLOUD_PROFILES || []).find(x => norm(x.nombre) === norm(nom));
+      if (!p) return;
+      PROFILE = { nombre: p.nombre, telefono: p.telefono || '', especialidad: p.especialidad || 'Multiservicio', fotoBase64: PROFILE.fotoBase64 || '' };
+      safeSet(PROF_KEY, JSON.stringify(PROFILE));
+      safeSet('cineplanet_last_tecnico', p.nombre);
+      document.getElementById('pNombre').value = p.nombre;
+      if (p.telefono) document.getElementById('pTel').value = p.telefono;
+      if (p.especialidad) document.getElementById('pEsp').value = p.especialidad;
+      applyProfileUI();
+      saveDraft();
+      renderAssignedReqs();
+    }
+
+    function onProfInput() {
+      const val = norm(document.getElementById('pNombre').value.trim());
+      if (!val) return;
+      const p = (CLOUD_PROFILES || []).find(x => norm(x.nombre) === val);
+      if (p) {
+        if (p.telefono && !document.getElementById('pTel').value) document.getElementById('pTel').value = p.telefono;
+        if (p.especialidad) document.getElementById('pEsp').value = p.especialidad;
+      }
+    }
+
+    function onAvatarPhoto(ev) {
+      compressImg(ev, 220, 'pAvatarPrev', b => {
+        AVATAR_B64 = b;
+        const nom = document.getElementById('pNombre').value.trim();
+        const tel = document.getElementById('pTel').value.trim();
+        PROFILE = { nombre: nom || PROFILE.nombre, telefono: tel || PROFILE.telefono, especialidad: document.getElementById('pEsp').value, fotoBase64: b || PROFILE.fotoBase64 };
+        safeSet(PROF_KEY, JSON.stringify(PROFILE));
+        saveDraft();
+        if (nom && tel && EMBEDDED_CONFIG.webhookUrl) {
+          applyProfileUI();
+          fetch(EMBEDDED_CONFIG.webhookUrl, {
+            method: 'POST', mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ sheetUrl: EMBEDDED_CONFIG.sheetUrl || '', perfilTecnico: PROFILE, registros: [] })
+          }).catch(() => {});
+        }
+      });
+    }
+    function onPhotoAntes(ev) { compressImg(ev, 720, 'tPrevAntes', b => { PHOTO_ANTES_B64 = b; saveDraft(); }); }
+    function onPhotoDespues(ev) { compressImg(ev, 720, 'tPrevDespues', b => { PHOTO_DESPUES_B64 = b; saveDraft(); }); }
+    function onEqPhoto(ev) { compressImg(ev, 720, 'eqTPrev', b => { EQ_PHOTO_B64 = b; }); }
+
+    async function saveProfile() {
+      const nom = document.getElementById('pNombre').value.trim();
+      const tel = document.getElementById('pTel').value.trim();
+      const esp = document.getElementById('pEsp').value;
+      if (!nom || !tel) { alert('Ingresa tu Nombre Completo y Teléfono.'); return; }
+      PROFILE = { nombre: nom, telefono: tel, especialidad: esp, fotoBase64: AVATAR_B64 || PROFILE.fotoBase64 || '' };
+      safeSet(PROF_KEY, JSON.stringify(PROFILE));
+      safeSet('cineplanet_last_tecnico', nom);
+      applyProfileUI();
+      document.getElementById('profileCard').style.display = 'none';
+      if (EMBEDDED_CONFIG.webhookUrl) {
+        try {
+          await fetch(EMBEDDED_CONFIG.webhookUrl, {
+            method: 'POST', mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ sheetUrl: EMBEDDED_CONFIG.sheetUrl || '', perfilTecnico: PROFILE, registros: [] })
+          });
+        } catch {}
+      }
+      alert('✅ Ficha guardada. Ya puedes enviar tus partes de trabajo.');
+    }
+
+    function pickCx(nom) {
+      const inp = document.getElementById('tCx');
+      inp.value = nom || '';
+      refreshAreaList();
+      renderCxChips();
+      if (ES_SALA) renderSalaSelector();
+      if (!nom) inp.focus();
+    }
+
+    function pickEqCx(nom) {
+      const inp = document.getElementById('eqTCx');
+      inp.value = nom || '';
+      renderEqCxChips();
+      if (!nom) inp.focus();
+    }
+
+    function pickCmpCx(nom) {
+      const inp = document.getElementById('cmpCx');
+      inp.value = nom || '';
+      renderCmpCxChips();
+      if (!nom) inp.focus();
+    }
+
+    function renderChipBar(inputId, boxId, fnName) {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+      const cur = norm(document.getElementById(inputId).value.trim());
+      const cxNames = new Set((EMBEDDED_CATALOGS.complejos || []).map(c => c.nombre).filter(Boolean));
+      OFFICIAL_EQ.forEach(o => { if (o.complejo) cxNames.add(o.complejo); });
+      LEARNED.forEach(l => { if (l.complejo) cxNames.add(l.complejo); });
+      const list = Array.from(cxNames).sort();
+      if (inputId === 'tCx') document.getElementById('dlTCx').innerHTML = list.map(n => '<option value="'+esc(n)+'">').join('');
+      box.innerHTML = list.map(n => {
+        const active = cur && cur === norm(n);
+        const st = active
+          ? 'background:#059669;color:#fff;border-color:#10b981;'
+          : 'background:#0f172a;color:#e2e8f0;border-color:#334155;';
+        return '<button type="button" class="btn" style="padding:5px 10px;font-size:0.78rem;'+st+'" data-cx="'+esc(n)+'" onclick="'+fnName+'(this.dataset.cx)">🎬 '+esc(n)+'</button>';
+      }).join('') + '<button type="button" class="btn" style="padding:5px 10px;font-size:0.78rem;background:#1e293b;color:#38bdf8;border-color:#0284c7;" onclick="'+fnName+'()">✍️ + Otro cine</button>';
+    }
+
+    function renderCxChips() { renderChipBar('tCx', 'cxQuickBtns', 'pickCx'); }
+    function renderEqCxChips() { renderChipBar('eqTCx', 'eqCxQuickBtns', 'pickEqCx'); }
+    function renderCmpCxChips() { renderChipBar('cmpCx', 'cmpCxQuickBtns', 'pickCmpCx'); }
+
+    let ASSIGNED_REQS = [];
+    const TAKEN_SOL_KEY = 'cineplanet_tecnico_taken_sol_v1';
+    let TAKEN_SOL_OBJ = null;
+    try {
+      const rawTk = safeGet(TAKEN_SOL_KEY, '');
+      if (rawTk && rawTk.startsWith('{')) TAKEN_SOL_OBJ = JSON.parse(rawTk);
+      else if (rawTk) TAKEN_SOL_OBJ = { id: rawTk, fechaTomada: '', horaInicioTomada: '' };
+    } catch { TAKEN_SOL_OBJ = null; }
+    let ACTIVE_SOL_ID = '';
+
+    function setStartTimeLocked(locked, val) {
+      const inp = document.getElementById('tIni');
+      const btn = document.getElementById('btnIniAhora');
+      const msg = document.getElementById('tIniLock');
+      if (val !== undefined && val !== null) inp.value = val;
+      inp.readOnly = !!locked;
+      inp.style.opacity = locked ? '0.82' : '1';
+      inp.style.borderColor = locked ? '#f59e0b' : 'var(--border)';
+      if (btn) btn.style.display = locked ? 'none' : 'inline-block';
+      if (msg) msg.style.display = locked ? 'inline' : 'none';
+      calcDur();
+    }
+
+    function getTakenStartInfo(s) {
+      const fromLocal = TAKEN_SOL_OBJ && s && TAKEN_SOL_OBJ.id === s.id ? TAKEN_SOL_OBJ : null;
+      const hora = (s && s.horaInicioTomada) || (fromLocal && fromLocal.horaInicioTomada) || '';
+      const fecha = (s && s.fechaTomada) || (fromLocal && fromLocal.fechaTomada) || '';
+      return { hora, fecha };
+    }
+
+    function renderAssignedReqs() {
+      const box = document.getElementById('assignedReqCard');
+      const listEl = document.getElementById('assignedReqList');
+      if (!box || !listEl) return;
+      const myName = norm(PROFILE.nombre || '');
+      const sorted = [...ASSIGNED_REQS].sort((a, b) => {
+        const aMine = myName && norm(a.tecnicoAsignado) === myName ? 1 : 0;
+        const bMine = myName && norm(b.tecnicoAsignado) === myName ? 1 : 0;
+        return bMine - aMine;
+      });
+      if (!sorted.length) { box.style.display = 'none'; return; }
+      box.style.display = 'block';
+      listEl.innerHTML = sorted.map(s => {
+        const isMine = myName && norm(s.tecnicoAsignado) === myName;
+        const tag = isMine ? '<span class="pill" style="margin-left:6px;">Para ti</span>' : (s.tecnicoAsignado ? '<span class="pill warn" style="margin-left:6px;">'+esc(s.tecnicoAsignado)+'</span>' : '');
+        const info = getTakenStartInfo(s);
+        const isLoadedNow = ACTIVE_SOL_ID && ACTIVE_SOL_ID === s.id;
+        const isEnProceso = s.estado === 'En Proceso' || (TAKEN_SOL_OBJ && TAKEN_SOL_OBJ.id === s.id);
+        let actionHtml = '';
+        if (isLoadedNow) {
+          actionHtml = '<span class="pill" style="white-space:nowrap;">🛠️ Completando abajo'+(info.hora?' ('+esc(info.hora)+')':'')+'</span>';
+        } else if (isEnProceso) {
+          actionHtml = '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;">' +
+            '<span class="pill warn" style="white-space:nowrap;">🟡 Tomado'+(info.hora?' · '+esc(info.hora):'')+'</span>' +
+            '<button type="button" class="btn" style="background:var(--green);color:#022c22;padding:6px 10px;font-size:0.78rem;white-space:nowrap;" data-id="'+esc(s.id)+'" onclick="resumeDerivedReq(this.dataset.id)">📝 Completar / Cerrar</button></div>';
+        } else {
+          actionHtml = '<button type="button" class="btn btn-blue" style="padding:6px 10px; font-size:0.78rem; white-space:nowrap;" data-id="'+esc(s.id)+'" onclick="takeAssignedReq(this.dataset.id)">🔧 Tomar</button>';
+        }
+        return '<div class="pend-item" style="border-color:rgba(56,189,248,0.4);"><div><strong>🎬 '+esc(s.complejo)+(s.sala?' · '+esc(s.sala):'')+(s.areaZona&&norm(s.areaZona)!==norm(s.sala)?' · '+esc(s.areaZona):'')+(s.equipo?' · '+esc(s.equipo):'')+'</strong>'+tag+'<br><small>'+esc(s.prioridad)+' · Solicita: '+esc(s.gerente)+'</small><br><small style="color:#cbd5e1;">'+esc(s.descripcion)+'</small>'+(s.notasJefatura?'<br><small style="color:#93c5fd;">💬 '+esc(s.notasJefatura)+'</small>':'')+'</div>' + actionHtml + '</div>';
+      }).join('');
+    }
+
+    function applyDerivedReqToForm(s, fixedFecha, fixedHora, autoScroll) {
+      ACTIVE_SOL_ID = s.id;
+      document.getElementById('tSolicitudId').value = s.id;
+      document.getElementById('tEditId').value = '';
+      document.getElementById('subHdr').textContent = '📩 Atendiendo solicitud de ' + s.gerente + ' (' + s.complejo + ') · Inicio fijado: ' + fixedHora;
+      if (fixedFecha) document.getElementById('tFecha').value = String(fixedFecha).slice(0, 10);
+      document.getElementById('tCx').value = s.complejo || '';
+      refreshAreaList();
+      renderCxChips();
+      if (s.sala) {
+        SAL_SELECTED = s.sala;
+        SAL_PARTE = '';
+        BUTACA_GENERAL = false;
+        SELECTED_SEATS = [];
+        setEsSala(true);
+      } else {
+        setEsSala(false);
+        document.getElementById('tArea').value = s.areaZona || '';
+      }
+      refreshEqList();
+      document.getElementById('tEquipo').value = s.equipo || '';
+      document.getElementById('tTipo').value = s.prioridad === 'Urgente' || s.prioridad === 'Alta' ? 'Reactivo' : 'Correctivo';
+      if (!document.getElementById('tDesc').value.includes(s.descripcion)) {
+        document.getElementById('tDesc').value = '[Solicitud ' + s.gerente + ']: ' + s.descripcion + ' | Trabajo realizado: ';
+      }
+      setStartTimeLocked(true, fixedHora);
+      renderAssignedReqs();
+      if (autoScroll) {
+        const formEl = document.getElementById('workFormCard');
+        if (formEl && formEl.scrollIntoView) formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function takeAssignedReq(id) {
+      const s = ASSIGNED_REQS.find(x => x.id === id);
+      if (!s) return;
+      const d = new Date();
+      const nowFecha = d.toISOString().slice(0, 10);
+      const nowHora = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+      const existing = getTakenStartInfo(s);
+      const fixedFecha = existing.fecha || nowFecha;
+      const fixedHora = existing.hora || nowHora;
+
+      TAKEN_SOL_OBJ = { id: s.id, fechaTomada: fixedFecha, horaInicioTomada: fixedHora };
+      safeSet(TAKEN_SOL_KEY, JSON.stringify(TAKEN_SOL_OBJ));
+      s.estado = 'En Proceso';
+      s.fechaTomada = fixedFecha;
+      s.horaInicioTomada = fixedHora;
+
+      applyDerivedReqToForm(s, fixedFecha, fixedHora, true);
+
+      if (EMBEDDED_CONFIG.webhookUrl) {
+        fetch(EMBEDDED_CONFIG.webhookUrl, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            sheetUrl: EMBEDDED_CONFIG.sheetUrl || '',
+            solicitudes: [{
+              id: s.id,
+              estado: 'En Proceso',
+              tecnicoAsignado: PROFILE.nombre || s.tecnicoAsignado || '',
+              fechaTomada: fixedFecha,
+              horaInicioTomada: fixedHora
+            }]
+          })
+        }).catch(() => {});
+      }
+    }
+
+    function resumeDerivedReq(id) {
+      const s = ASSIGNED_REQS.find(x => x.id === id);
+      if (!s) return;
+      const existing = getTakenStartInfo(s);
+      const d = new Date();
+      const fixedFecha = existing.fecha || d.toISOString().slice(0, 10);
+      const fixedHora = existing.hora || (String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'));
+      if (!existing.hora) {
+        TAKEN_SOL_OBJ = { id: s.id, fechaTomada: fixedFecha, horaInicioTomada: fixedHora };
+        safeSet(TAKEN_SOL_KEY, JSON.stringify(TAKEN_SOL_OBJ));
+        s.fechaTomada = fixedFecha;
+        s.horaInicioTomada = fixedHora;
+      }
+      applyDerivedReqToForm(s, fixedFecha, fixedHora, true);
+    }
+
+    let _techReqBooted = false;
+    let _knownTechReqIds = new Set();
+    let _osTechLoaded = false;
+    const TECH_PUSH_KEY = 'cineplanet_tech_os_appid_v1';
+
+    function playTechAlarm() {
+      try { if (navigator.vibrate) navigator.vibrate([450, 150, 450, 150, 600]); } catch {}
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ac = new AC();
+        [0, 0.24, 0.48].forEach(delay => {
+          const o = ac.createOscillator(), g = ac.createGain();
+          o.type = 'triangle'; o.frequency.value = 920;
+          g.gain.setValueAtTime(0.001, ac.currentTime + delay);
+          g.gain.exponentialRampToValueAtTime(0.38, ac.currentTime + delay + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + delay + 0.20);
+          o.connect(g); g.connect(ac.destination);
+          o.start(ac.currentTime + delay); o.stop(ac.currentTime + delay + 0.21);
+        });
+      } catch {}
+    }
+
+    function syncTechPushTag() {
+      const nom = norm(PROFILE.nombre || '').replace(/ +/g, ' ').trim();
+      if (!window.OneSignalDeferred || !_osTechLoaded) return;
+      window.OneSignalDeferred.push(async function(OneSignal) {
+        try {
+          const tags = { rol: 'tecnico' };
+          if (nom) tags.tecnico = nom;
+          await OneSignal.User.addTags(tags);
+        } catch {}
+      });
+    }
+
+    function updateTechPushBtn(granted) {
+      const btn = document.getElementById('btnTechPush');
+      if (!btn) return;
+      if (granted) {
+        btn.textContent = '🔔 Push OK';
+        btn.style.background = '#065f46';
+        btn.style.borderColor = '#10b981';
+        btn.style.color = '#ecfdf5';
+      }
+    }
+
+    function initOneSignalTech() {
+      const appId = ((EMBEDDED_CONFIG && EMBEDDED_CONFIG.onesignalAppId) || safeGet(TECH_PUSH_KEY, '') || '').trim();
+      const isWeb = (location.protocol === 'https:' || location.hostname === 'localhost') && location.hostname.indexOf('script.google') === -1;
+      if (!appId || !isWeb || _osTechLoaded) return;
+      _osTechLoaded = true;
+      const baseScope = location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1);
+      const swPath = (baseScope.charAt(0) === '/' ? baseScope.slice(1) : baseScope) + 'OneSignalSDKWorker.js';
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(async function(OneSignal) {
+        try {
+          await OneSignal.init({
+            appId: appId,
+            serviceWorkerPath: swPath,
+            serviceWorkerParam: { scope: baseScope },
+            notifyButton: { enable: false }
+          });
+          syncTechPushTag();
+          updateTechPushBtn(OneSignal.Notifications.permission);
+          OneSignal.Notifications.addEventListener('permissionChange', p => updateTechPushBtn(p));
+        } catch {}
+      });
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+      sc.defer = true;
+      document.head.appendChild(sc);
+    }
+
+    function enableTechPush() {
+      playTechAlarm();
+      const isWeb = (location.protocol === 'https:' || location.hostname === 'localhost') && location.hostname.indexOf('script.google') === -1;
+      const appId = ((EMBEDDED_CONFIG && EMBEDDED_CONFIG.onesignalAppId) || safeGet(TECH_PUSH_KEY, '') || '').trim();
+      if (!isWeb) {
+        alert('🔔 Alerta sonora y vibración activadas para tu turno mientras mantengas abierta la app.');
+        return;
+      }
+      if (!appId) {
+        alert('⏳ Tu Jefatura aún no vincula el App ID de OneSignal en Google Sheets. Apenas lo guarde, toca de nuevo "🔔 Alertas".');
+        return;
+      }
+      initOneSignalTech();
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(async function(OneSignal) {
+        try {
+          await OneSignal.Notifications.requestPermission();
+          syncTechPushTag();
+          updateTechPushBtn(OneSignal.Notifications.permission);
+          if (OneSignal.Notifications.permission) {
+            alert('✅ Notificaciones Push activadas. Te sonará y vibrará el celular aunque esté bloqueado.');
+          } else {
+            alert('⚠️ Permiso de notificación bloqueado en el navegador. Actívalo en el candado junto a la dirección.');
+          }
+        } catch (err) { alert('⚠️ No se pudo activar Push: ' + (err.message || err)); }
+      });
+    }
+
+    async function fetchAssignedReqs() {
+      if (!EMBEDDED_CONFIG.webhookUrl) return;
+      try {
+        const u = EMBEDDED_CONFIG.webhookUrl + (EMBEDDED_CONFIG.webhookUrl.includes('?') ? '&' : '?') + 'sheetUrl=' + encodeURIComponent(EMBEDDED_CONFIG.sheetUrl || '') + '&t=' + Date.now();
+        const res = await fetch(u);
+        const data = await res.json();
+        if (data && data.ok) {
+          if (data.pushPublic && data.pushPublic.onesignalAppId) {
+            EMBEDDED_CONFIG.onesignalAppId = data.pushPublic.onesignalAppId;
+            safeSet(TECH_PUSH_KEY, data.pushPublic.onesignalAppId);
+            initOneSignalTech();
+          }
+          if (Array.isArray(data.turnos)) {
+            const myN = norm(PROFILE.nombre || '');
+            const myShifts = data.turnos.filter(t => myN && norm(t.tecnico) === myN && t.estado !== 'Inactivo' && t.estado !== 'Solo Supervisor');
+            const shEl = document.getElementById('techShiftBanner');
+            if (shEl) {
+              if (myShifts.length) {
+                shEl.style.display = 'block';
+                shEl.textContent = '📅 Cobertura asignada hoy: ' + myShifts.map(t => t.complejo + (t.turno ? ' (' + t.turno + ')' : '')).join(' · ');
+              } else {
+                shEl.style.display = 'none';
+              }
+            }
+          }
+          if (Array.isArray(data.solicitudes)) {
+            ASSIGNED_REQS = data.solicitudes.filter(s => s.estado === 'Asignado' || s.estado === 'En Proceso' || s.estado === 'Solicitado');
+            const myName = norm(PROFILE.nombre || '');
+            const freshNew = ASSIGNED_REQS.filter(s =>
+              _techReqBooted && !_knownTechReqIds.has(s.id) &&
+              (s.estado === 'Asignado' || s.estado === 'Solicitado') &&
+              (!s.tecnicoAsignado || !myName || norm(s.tecnicoAsignado) === myName)
+            );
+            _knownTechReqIds = new Set(ASSIGNED_REQS.map(s => s.id));
+            _techReqBooted = true;
+            if (freshNew.length) {
+              playTechAlarm();
+              const al = document.getElementById('techLiveAlert');
+              const alTxt = document.getElementById('techLiveAlertText');
+              if (al && alTxt) {
+                alTxt.textContent = '🚨 Nuevo trabajo asignado: ' + freshNew[0].complejo + ' · ' + (freshNew[0].areaZona || freshNew[0].sala || '');
+                al.style.display = 'flex';
+              }
+            }
+            const autoItem = !ACTIVE_SOL_ID && ASSIGNED_REQS.find(s =>
+              (TAKEN_SOL_OBJ && TAKEN_SOL_OBJ.id === s.id) ||
+              (s.estado === 'En Proceso' && myName && norm(s.tecnicoAsignado) === myName)
+            );
+            if (autoItem) {
+              const ex = getTakenStartInfo(autoItem);
+              if (ex.hora) applyDerivedReqToForm(autoItem, ex.fecha, ex.hora, false);
+            }
+            renderAssignedReqs();
+          }
+          if (Array.isArray(data.perfiles)) {
+            CLOUD_PROFILES = data.perfiles;
+            renderProfChips();
+          }
+          if (Array.isArray(data.equipos)) {
+            OFFICIAL_EQ = data.equipos.filter(e => e.revisionEstado !== 'Por revisar').map(e => ({ complejoId: '', complejo: e.complejo, area: e.area, equipo: e.equipo }));
+            safeSet(OFF_EQ_KEY, JSON.stringify(OFFICIAL_EQ));
+            renderCxChips();
+            refreshAreaList();
+          }
+          if (data.catalogos && Array.isArray(data.catalogos.complejosMeta) && data.catalogos.complejosMeta.length) {
+            data.catalogos.complejosMeta.forEach(m => {
+              const ex = (EMBEDDED_CATALOGS.complejos || []).find(c => norm(c.nombre) === norm(m.nombre));
+              if (ex) {
+                ex.salas = m.salas || ex.salas || 0;
+                if (Array.isArray(m.salasEspeciales)) ex.salasEspeciales = m.salasEspeciales;
+                if (m.butacasConfig) ex.butacasConfig = m.butacasConfig;
+              } else {
+                EMBEDDED_CATALOGS.complejos.push(m);
+              }
+            });
+            renderCxChips();
+            if (ES_SALA) renderSalaSelector();
+          }
+          if (data.catalogos && Array.isArray(data.catalogos.salasPartes)) {
+            EMBEDDED_CATALOGS.salasPartes = data.catalogos.salasPartes;
+            if (ES_SALA && SAL_SELECTED) renderSalaParteChips();
+          }
+          if (data.seatStats && typeof data.seatStats === 'object') {
+            Object.assign(SEAT_STATS, data.seatStats);
+            if (ES_SALA && SAL_SELECTED && SAL_PARTE === 'Butacas') renderButacaMap();
+          }
+        }
+      } catch {}
+    }
+
+    function init() {
+      const jsWarn = document.getElementById('jsBlockedWarn');
+      if (jsWarn) jsWarn.style.display = 'none';
+
+      renderCxChips();
+      renderEqCxChips();
+      refreshAreaList();
+
+      document.getElementById('dlTTec').innerHTML = (EMBEDDED_CATALOGS.tecnicos || []).map(t => '<option value="'+esc(t)+'">').join('');
+      document.getElementById('dlTMat').innerHTML = (EMBEDDED_CATALOGS.materiales || []).map(m => '<option value="'+esc(m)+'">').join('');
+      document.getElementById('dlTHerr').innerHTML = (EMBEDDED_CATALOGS.herramientas || []).map(h => '<option value="'+esc(h)+'">').join('');
+
+      document.getElementById('tFecha').value = new Date().toISOString().slice(0,10);
+      const lastTec = safeGet('cineplanet_last_tecnico', '');
+      if (lastTec && !PROFILE.nombre) {
+        document.getElementById('tTec').value = lastTec;
+        if (document.getElementById('eqTTec')) document.getElementById('eqTTec').value = lastTec;
+      }
+      applyProfileUI();
+      restoreDraft();
+      renderCxChips();
+      renderEqCxChips();
+      refreshAreaList();
+      document.getElementById('profileCard').style.display = PROFILE.nombre ? 'none' : 'block';
+      renderOpenJobs();
+      updateQueueUI();
+      initOneSignalTech();
+      fetchAssignedReqs();
+      setInterval(() => { if (!document.hidden) fetchAssignedReqs(); }, 30000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) fetchAssignedReqs(); });
+    }
+
+    function updateQueueUI() {
+      const pill = document.getElementById('stPill');
+      const retry = document.getElementById('btnRetry');
+      const totQ = QUEUE.length + EQ_QUEUE.length;
+      if (totQ) {
+        pill.textContent = '⏳ ' + totQ + ' pendiente(s)';
+        pill.className = 'pill warn';
+        retry.style.display = 'inline-block';
+      } else {
+        pill.textContent = EMBEDDED_CONFIG.webhookUrl ? '🟢 Conectado' : '⚠️ Modo sin URL';
+        pill.className = EMBEDDED_CONFIG.webhookUrl ? 'pill' : 'pill warn';
+        retry.style.display = 'none';
+      }
+    }
+
+    function setNow(id) {
+      const d = new Date();
+      document.getElementById(id).value = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+      calcDur();
+    }
+
+    function calcDur() {
+      const ini = document.getElementById('tIni').value, fin = document.getElementById('tFin').value;
+      const out = document.getElementById('tDur');
+      if (!ini || !fin) { out.value = ''; return null; }
+      const [h1,m1] = ini.split(':').map(Number), [h2,m2] = fin.split(':').map(Number);
+      let mins = (h2*60+m2) - (h1*60+m1); if (mins < 0) mins += 1440;
+      const h = Math.floor(mins/60), m = mins%60;
+      out.value = h > 0 ? h+'h '+String(m).padStart(2,'0')+'m' : mins+' min';
+      return mins;
+    }
+
+    async function flushQueue(silent, kindLabel) {
+      if (!QUEUE.length && !EQ_QUEUE.length) return;
+      if (!EMBEDDED_CONFIG.webhookUrl) { if (!silent) alert('Falta URL de Google Sheets en esta versión.'); return; }
+      try {
+        await fetch(EMBEDDED_CONFIG.webhookUrl, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ sheetUrl: EMBEDDED_CONFIG.sheetUrl || '', registros: QUEUE, equipos: EQ_QUEUE })
+        });
+        const nReg = QUEUE.length;
+        const nEq = EQ_QUEUE.length;
+        QUEUE = [];
+        EQ_QUEUE = [];
+        safeSet(Q_KEY, '[]');
+        safeSet(EQ_Q_KEY, '[]');
+        if (PROFILE.fotoBase64) { PROFILE._avatarSent = true; safeSet(PROF_KEY, JSON.stringify(PROFILE)); }
+        updateQueueUI();
+        if (!silent) {
+          if (kindLabel === 'equipo' && !nReg) alert('✅ Equipo registrado y enviado correctamente.');
+          else if (nReg && nEq) alert('✅ ' + nReg + ' parte(s) y ' + nEq + ' equipo(s) enviados correctamente.');
+          else alert('✅ ' + (nReg || nEq) + ' registro(s) enviado(s) correctamente a Google Sheets.');
+        }
+      } catch (err) {
+        updateQueueUI();
+        if (!silent) alert('⚠️ Sin señal ahora: quedó guardado en el teléfono. Presiona Reintentar cuando tengas internet.');
+      }
+    }
+
+    async function sendEquipment() {
+      const cxNombre = document.getElementById('eqTCx').value.trim();
+      const area = document.getElementById('eqTArea').value.trim();
+      const eq = document.getElementById('eqTNombre').value.trim();
+      const cant = Math.max(1, Number(document.getElementById('eqTCant').value) || 1);
+      const esp = document.getElementById('eqTEsp').value;
+      const est = document.getElementById('eqTEstado').value;
+      const tec = document.getElementById('eqTTec').value.trim() || PROFILE.nombre || '';
+      if (!cxNombre || !area || !eq || !tec) {
+        alert('Completa Complejo, Área/Zona, Nombre del Equipo y Técnico.');
+        return;
+      }
+      safeSet('cineplanet_last_tecnico', tec);
+      const eqItem = {
+        id: 'eq_' + Date.now() + '_' + Math.random().toString(36).slice(2,5),
+        complejo: cxNombre,
+        area,
+        equipo: eq,
+        cantidad: cant,
+        especialidad: esp,
+        estado: est,
+        levantadoPor: tec,
+        fechaRegistro: new Date().toISOString().slice(0,10),
+        fotoBase64: EQ_PHOTO_B64,
+        origen: 'tecnico'
+      };
+      EQ_QUEUE.push(eqItem);
+      safeSet(EQ_Q_KEY, JSON.stringify(EQ_QUEUE));
+      updateQueueUI();
+      document.getElementById('eqTArea').value = '';
+      document.getElementById('eqTNombre').value = '';
+      document.getElementById('eqTCant').value = 1;
+      document.getElementById('eqTFoto').value = '';
+      document.getElementById('eqTPrev').style.display = 'none';
+      EQ_PHOTO_B64 = '';
+      toggleEqCard(false);
+      await flushQueue(false, 'equipo');
+    }
+
+    async function sendWork() {
+      const editId = document.getElementById('tEditId').value.trim();
+      const prevOpen = editId ? OPEN_JOBS.find(x => x.id === editId) : null;
+      const cxNombre = document.getElementById('tCx').value.trim();
+      const cxMatch = findComplejoMatch(cxNombre);
+      const cxId = cxMatch ? cxMatch.id : (cxNombre ? ('cx_' + norm(cxNombre).replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')) : '');
+      let area = document.getElementById('tArea').value.trim();
+      let eq = document.getElementById('tEquipo').value.trim();
+      const cant = Math.max(1, Number(document.getElementById('tCant').value) || 1);
+      const tec = document.getElementById('tTec').value.trim();
+      const ini = document.getElementById('tIni').value;
+      const fin = document.getElementById('tFin').value;
+      const estadoOt = document.getElementById('tEstado').value || 'Cerrado';
+      const desc = document.getElementById('tDesc').value.trim();
+      let sala = '', butacas = '', salaParteCustom = '';
+      if (ES_SALA) {
+        if (!SAL_SELECTED) { alert('Selecciona la Sala en la que trabajaste.'); return; }
+        let pFinal = SAL_PARTE;
+        if (SAL_PARTE === '__otro__') {
+          pFinal = (document.getElementById('tSalaParteCustom')?.value || '').trim();
+          if (!pFinal) { alert('Escribe el nuevo sector dentro de la sala.'); return; }
+          salaParteCustom = pFinal;
+        }
+        if (!pFinal) { alert('Selecciona la parte o sector de la sala (Butacas, Cabina, Climatización, etc.).'); return; }
+        if (pFinal === 'Butacas') {
+          if (!BUTACA_GENERAL && !SELECTED_SEATS.length) { alert('En Butacas es obligatorio marcar al menos una butaca (ej. F12) o tocar "General".'); return; }
+          butacas = BUTACA_GENERAL ? 'General' : SELECTED_SEATS.join(', ');
+        }
+        sala = SAL_SELECTED;
+        area = pFinal + (butacas ? ' (' + butacas + ')' : '');
+        if (!eq) eq = area;
+      }
+      if (!cxNombre || !area || !eq || !tec || !ini || !desc) {
+        alert('Completa Complejo, Área/Sala, Equipo, Técnico, Hora Inicio y Trabajo realizado.');
+        return;
+      }
+      safeSet('cineplanet_last_tecnico', tec);
+      const ext = document.getElementById('tExt').checked;
+      const sesMin = calcDur();
+      const totalDur = prevOpen && prevOpen.duracionMin != null && sesMin != null
+        ? (Number(prevOpen.duracionMin) + sesMin)
+        : (sesMin != null ? sesMin : (prevOpen ? prevOpen.duracionMin : null));
+      const hoy = document.getElementById('tFecha').value || new Date().toISOString().slice(0,10);
+      const patchesForSala = sala ? PENDING_SEAT_PATCHES.filter(p => norm(p.sala) === norm(sala)) : [];
+
+      const reg = {
+        id: prevOpen ? prevOpen.id : ('tec_' + Date.now() + '_' + Math.random().toString(36).slice(2,5)),
+        solicitudId: document.getElementById('tSolicitudId') ? document.getElementById('tSolicitudId').value.trim() : '',
+        estadoOt,
+        fecha: prevOpen ? prevOpen.fecha : hoy,
+        fechaCierre: estadoOt === 'Cerrado' ? hoy : '',
+        complejoId: cxId, complejo: cxNombre, sala: sala, butacas: butacas, salaParteCustom: salaParteCustom, butacasConfigPatches: patchesForSala, areaZona: area, equipo: eq, cantidad: cant,
+        especialidad: document.getElementById('tEsp').value,
+        tipoTrabajo: document.getElementById('tTipo').value,
+        horaInicio: prevOpen ? (prevOpen.horaInicio || ini) : ini, horaFin: fin, duracionMin: totalDur,
+        tecnico: tec,
+        tecnicoTelefono: PROFILE.telefono || '',
+        tecnicoFotoBase64: (!PROFILE._avatarSent && PROFILE.fotoBase64) ? PROFILE.fotoBase64 : '',
+        materiales: document.getElementById('tMat').value.trim(),
+        herramientas: document.getElementById('tHerr').value.trim(),
+        faltaRecurso: document.getElementById('tFalta').checked,
+        derivadoExterna: ext, empresaExterna: ext ? document.getElementById('tExtNombre').value.trim() : '',
+        descripcion: desc,
+        fotoAntesBase64: PHOTO_ANTES_B64,
+        fotoDespuesBase64: PHOTO_DESPUES_B64,
+        fotoBase64: PHOTO_ANTES_B64 || PHOTO_DESPUES_B64,
+        fotoUrl: ''
+      };
+
+      // Aprender activo en el catálogo local del teléfono
+      if (!allAssets().some(p => norm(p.complejo) === norm(cxNombre) && norm(p.area) === norm(area) && norm(p.equipo) === norm(eq))) {
+        LEARNED.push({ complejoId: cxId, complejo: cxNombre, area, equipo: eq });
+        safeSet(LEARN_KEY, JSON.stringify(LEARNED));
+      }
+      if (sala && butacas && butacas !== 'General') {
+        const cxN = norm(cxNombre), salN = norm(sala);
+        butacas.split(',').forEach(s => { const c = s.trim().toUpperCase(); if (!c) return; const k = cxN + '||' + salN + '||' + c; if (!SEAT_STATS[k]) SEAT_STATS[k] = { count: 0, blocked: false }; SEAT_STATS[k].count++; if (estadoOt !== 'Cerrado') SEAT_STATS[k].blocked = true; });
+      }
+      if (salaParteCustom) {
+        EMBEDDED_CATALOGS.salasPartes = EMBEDDED_CATALOGS.salasPartes || [];
+        if (!EMBEDDED_CATALOGS.salasPartes.includes(salaParteCustom)) EMBEDDED_CATALOGS.salasPartes.push(salaParteCustom);
+      }
+
+      if (estadoOt === 'Pendiente') {
+        const idx = OPEN_JOBS.findIndex(x => x.id === reg.id);
+        if (idx >= 0) OPEN_JOBS[idx] = reg; else OPEN_JOBS.unshift(reg);
+      } else {
+        OPEN_JOBS = OPEN_JOBS.filter(x => x.id !== reg.id);
+      }
+      safeSet(OPEN_KEY, JSON.stringify(OPEN_JOBS));
+      renderOpenJobs();
+
+      QUEUE = QUEUE.filter(x => x.id !== reg.id);
+      QUEUE.push(reg);
+      if (sala) PENDING_SEAT_PATCHES = PENDING_SEAT_PATCHES.filter(p => norm(p.sala) !== norm(sala));
+      safeSet(Q_KEY, JSON.stringify(QUEUE));
+      updateQueueUI();
+
+      if (reg.solicitudId) {
+        if (TAKEN_SOL_OBJ && TAKEN_SOL_OBJ.id === reg.solicitudId) { TAKEN_SOL_OBJ = null; safeSet(TAKEN_SOL_KEY, ''); }
+        if (ACTIVE_SOL_ID === reg.solicitudId) ACTIVE_SOL_ID = '';
+        if (estadoOt === 'Cerrado') {
+          ASSIGNED_REQS = ASSIGNED_REQS.filter(s => s.id !== reg.solicitudId);
+        }
+        renderAssignedReqs();
+      }
+      if (document.getElementById('tSolicitudId')) document.getElementById('tSolicitudId').value = '';
+      setStartTimeLocked(false, '');
+
+      // Limpiar para siguiente parte
+      document.getElementById('tEditId').value = '';
+      document.getElementById('subHdr').textContent = 'Completa los datos y presiona Enviar';
+      document.getElementById('tFecha').value = new Date().toISOString().slice(0,10);
+      document.getElementById('tArea').value = '';
+      document.getElementById('tEquipo').value = '';
+      document.getElementById('tCant').value = 1;
+      document.getElementById('tFin').value = '';
+      document.getElementById('tDur').value = '';
+      document.getElementById('tMat').value = '';
+      document.getElementById('tHerr').value = '';
+      document.getElementById('tEstado').value = 'Cerrado';
+      document.getElementById('tFalta').checked = false;
+      document.getElementById('tExt').checked = false;
+      document.getElementById('boxExt').style.display = 'none';
+      document.getElementById('tExtNombre').value = '';
+      document.getElementById('tDesc').value = '';
+      document.getElementById('tFotoAntes').value = '';
+      document.getElementById('tPrevAntes').style.display = 'none';
+      document.getElementById('tFotoDespues').value = '';
+      document.getElementById('tPrevDespues').style.display = 'none';
+      PHOTO_ANTES_B64 = '';
+      PHOTO_DESPUES_B64 = '';
+      SAL_SELECTED = '';
+      SAL_PARTE = '';
+      BUTACA_GENERAL = false;
+      SELECTED_SEATS = [];
+      if (document.getElementById('tSalaParteCustom')) document.getElementById('tSalaParteCustom').value = '';
+      setEsSala(false);
+      safeSet(DRAFT_KEY, JSON.stringify({ pNombre: PROFILE.nombre, pTel: PROFILE.telefono, pEsp: PROFILE.especialidad, av: PROFILE.fotoBase64 || AVATAR_B64 || '' }));
+      refreshAreaList();
+
+      await flushQueue(false);
+    }
+
+    init();
+  </script>
+</body>
+</html>
