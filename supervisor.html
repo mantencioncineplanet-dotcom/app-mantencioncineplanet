@@ -8967,7 +8967,15 @@
           notifyButton: { enable: false }
         });
         await OneSignal.User.addTags({ rol: 'supervisor' });
-        updateSupPushButtonUI(OneSignal.Notifications.permission);
+        if (OneSignal.User && OneSignal.User.PushSubscription) {
+          OneSignal.User.PushSubscription.addEventListener('change', async ev => {
+            if (ev && ev.current && ev.current.optedIn) {
+              try { await OneSignal.User.addTags({ rol: 'supervisor' }); } catch {}
+              updateSupPushButtonUI(true);
+            }
+          });
+        }
+        updateSupPushButtonUI(OneSignal.Notifications.permission && (!OneSignal.User || !OneSignal.User.PushSubscription || OneSignal.User.PushSubscription.optedIn !== false));
         OneSignal.Notifications.addEventListener('permissionChange', p => updateSupPushButtonUI(p));
       } catch (e) {}
     });
@@ -9008,6 +9016,9 @@
     window.OneSignalDeferred.push(async function(OneSignal) {
       try {
         await OneSignal.Notifications.requestPermission();
+        if (OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optIn) {
+          try { await OneSignal.User.PushSubscription.optIn(); } catch {}
+        }
         await OneSignal.User.addTags({ rol: 'supervisor' });
         updateSupPushButtonUI(OneSignal.Notifications.permission);
         if (OneSignal.Notifications.permission) {
@@ -9058,10 +9069,34 @@
       alert('Primero configura la URL /exec.');
       return;
     }
+    const msgEl = document.getElementById('cfgPushMsg');
+    if (msgEl) msgEl.textContent = '⏳ Probando envío real con OneSignal...';
     try {
-      await postSyncPayload(url, { action: 'test_push', role: 'supervisor', sheetUrl: DB.config.sheetUrl || '' });
-      alert('📤 Prueba Push enviada al Supervisor vía OneSignal. Debería sonar en los dispositivos suscritos con rol=supervisor.');
+      let res = null;
+      if (IS_GAS_WEB) {
+        res = await gasCall('testPushForSupervisorWeb');
+      } else {
+        const testUrl = url + (url.includes('?') ? '&' : '?') + 'action=test_push&role=supervisor&sheetUrl=' + encodeURIComponent(DB.config.sheetUrl || '') + '&t=' + Date.now();
+        res = await fetch(testUrl).then(r => r.json());
+      }
+      if (res && res.ok) {
+        const osRes = res.res || {};
+        const errs = Array.isArray(osRes.errors) ? osRes.errors.join(', ') : '';
+        const info = errs
+          ? `⚠️ OneSignal respondió sin destinatarios (${errs}). Revisa que el Tag "rol = supervisor" esté en tu suscripción.`
+          : `✅ OneSignal aceptó el envío (ID: ${osRes.id || 'OK'}). Debería sonar en tu dispositivo.`;
+        if (msgEl) msgEl.textContent = info;
+        alert(info);
+      } else {
+        const errTxt = (res && (res.error || res.reason || JSON.stringify(res.res || res))) || 'Respuesta vacía';
+        const hint = /UrlFetchApp|permission|autoriz/i.test(errTxt)
+          ? '\n\n👉 Solución: En Google Sheets → Extensiones → Apps Script, ejecuta la función "autorizarOneSignal" una vez y acepta "Permitir servicio externo".'
+          : '';
+        if (msgEl) msgEl.textContent = '❌ Error OneSignal: ' + errTxt;
+        alert('❌ Error enviando Push: ' + errTxt + hint);
+      }
     } catch (err) {
+      if (msgEl) msgEl.textContent = '❌ Error consultando Apps Script: ' + err.message;
       alert('❌ Error enviando prueba: ' + err.message);
     }
   }
