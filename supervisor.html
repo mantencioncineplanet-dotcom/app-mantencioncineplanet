@@ -490,6 +490,7 @@
     </div>
 
     <div id="solicitudesWrap"></div>
+    <div id="solClimaCard" class="card" style="margin-top:12px; border-color:rgba(16,185,129,0.45);"></div>
   </section>
 
   <!-- TAB 1: INDICADORES TANGIBLES -->
@@ -589,6 +590,11 @@
           <div id="chartIndExterna"></div>
         </div>
       </div>
+    </div>
+
+    <div class="card">
+      <h3>🔥 Equipos Reincidentes (Fallas Repetidas · últimos 90 días) <span id="cntReincidencias" class="pill p-red">0</span></h3>
+      <div class="table-wrap" id="equiposReincidentesWrap"></div>
     </div>
 
     <div class="card">
@@ -1471,6 +1477,7 @@
       waHourlyMsgs: {}, // Conteo compacto por hora [24] por complejo (sin guardar mensajes crudos)
       waDeletedIds: [], // IDs descartados de WhatsApp pendientes de eliminar en HISTORICO_WHATSAPP
       turnos: [], // Cobertura diaria de técnicos por complejo para autoderivación
+      climaPercepcion: [], // Percepción térmica por sala reportada por Gerentes (no alimenta KPIs)
       pushConfig: { onesignalAppId: '', publicBaseUrl: '' },
       config: {
         sheetUrl: DEFAULT_SHEET_URL,
@@ -2826,6 +2833,9 @@
       if (Array.isArray(data.turnos)) {
         DB.turnos = data.turnos;
       }
+      if (Array.isArray(data.climaPercepcion)) {
+        DB.climaPercepcion = data.climaPercepcion;
+      }
       if (data.pushPublic && typeof data.pushPublic === 'object') {
         DB.pushConfig = { ...(DB.pushConfig || {}), ...data.pushPublic };
         if (DB.pushConfig.onesignalAppId) initOneSignalSupervisor();
@@ -3132,6 +3142,48 @@
       const sel = document.getElementById('solTec_' + s.id);
       if (sel && s.tecnicoAsignado) sel.value = s.tecnicoAsignado;
     });
+
+    const climaEl = document.getElementById('solClimaCard');
+    if (climaEl) {
+      const climaRaw = (DB.climaPercepcion || []).filter(c => fCx === 'all' || c.complejo === fCx);
+      const latestMap = new Map();
+      climaRaw.forEach(c => {
+        const k = norm(c.complejo) + '||' + norm(c.sala);
+        if (!latestMap.has(k)) latestMap.set(k, c);
+      });
+      const rows = Array.from(latestMap.values());
+      const badgeClima = (est) => {
+        if (est === 'OK') return '<span class="pill p-green">✅ Aire OK</span>';
+        if (est === 'Mucho frío') return '<span class="pill p-blue">🥶 Mucho frío</span>';
+        if (est === 'Mucho calor') return '<span class="pill p-amber">🥵 Mucho calor</span>';
+        return '<span class="pill p-red">⚠️ Requiere atención</span>';
+      };
+      climaEl.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <h3 style="margin:0;">🌡️ Percepción de Clima / Aire por Sala (Gerentes)</h3>
+          <span style="font-size:0.76rem; color:var(--muted);">Solo percepción cualitativa · no altera indicadores</span>
+        </div>
+        ${rows.length ? `
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Complejo</th><th>Sala / Sector</th><th>Percepción</th><th>Observación</th><th>Gerente</th><th>Fecha / Hora</th></tr></thead>
+              <tbody>
+                ${rows.slice(0, 40).map(c => `
+                  <tr>
+                    <td><strong>${esc(c.complejo)}</strong></td>
+                    <td>${esc(c.sala)}</td>
+                    <td>${badgeClima(c.estado)}</td>
+                    <td><small>${esc(c.observacion || '—')}</small></td>
+                    <td><small>${esc(c.gerente || '—')}</small></td>
+                    <td><small>${esc(c.fecha || '')} ${esc(c.hora || '')}</small></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        ` : '<div style="font-size:0.84rem; color:var(--muted);">Sin reportes de percepción de clima todavía. Los gerentes pueden enviarlos desde su app.</div>'}
+      `;
+    }
   }
 
   /* ---------- INDICADORES TANGIBLES (BARRAS VERTICALES) ---------- */
@@ -3538,6 +3590,52 @@
       { label: '🔧 Resuelto Interno', val: prodRegs.length - extCnt, color: '#10b981' },
       { label: '🚚 Derivado a Externa', val: extCnt, color: '#f59e0b' }
     ] : []);
+
+    // Equipos Reincidentes (últimos 90 días, mínimo 2 atenciones por Complejo + Equipo)
+    const cutoff90 = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+    const recEqMap = new Map();
+    DB.registros.forEach(r => {
+      const f = String(r.fechaCierre || r.fecha || '').slice(0, 10);
+      const eq = String(r.equipo || '').trim();
+      const cx = String(r.complejo || '').trim();
+      if (!eq || !cx || (f && f < cutoff90)) return;
+      if (norm(r.tipoTrabajo).includes('compra')) return;
+      const k = norm(cx) + '||' + norm(eq);
+      if (!recEqMap.has(k)) recEqMap.set(k, { complejo: cx, equipo: eq, area: r.areaZona || '', count: 0, reactivos: 0, items: [] });
+      const g = recEqMap.get(k);
+      g.count++;
+      if (norm(r.tipoTrabajo).includes('reactiv')) g.reactivos++;
+      g.items.push(r);
+    });
+    const reincList = Array.from(recEqMap.values())
+      .filter(g => g.count >= 2)
+      .sort((a, b) => b.count - a.count || b.reactivos - a.reactivos);
+    const cntReincEl = document.getElementById('cntReincidencias');
+    if (cntReincEl) cntReincEl.textContent = reincList.length + ' equipo(s)';
+    const reincWrap = document.getElementById('equiposReincidentesWrap');
+    if (reincWrap) {
+      reincWrap.innerHTML = reincList.length ? `
+        <table>
+          <thead><tr><th>Complejo</th><th>Equipo</th><th>Atenciones (90d)</th><th>Última Fecha</th><th>Último Técnico</th><th>Último Informe</th></tr></thead>
+          <tbody>
+            ${reincList.slice(0, 40).map(g => {
+              const sorted = g.items.slice().sort((a, b) => String(b.fechaCierre || b.fecha || '').localeCompare(String(a.fechaCierre || a.fecha || '')));
+              const last = sorted[0] || {};
+              return `
+                <tr>
+                  <td><strong>${esc(g.complejo)}</strong><br><small style="color:var(--muted);">${esc(g.area)}</small></td>
+                  <td><strong>${esc(g.equipo)}</strong></td>
+                  <td><span class="pill p-red">🔥 ${g.count}x</span>${g.reactivos ? `<br><small style="color:#fca5a5;">${g.reactivos} reactivo(s)</small>` : ''}</td>
+                  <td><small>${esc(last.fechaCierre || last.fecha || '—')}</small></td>
+                  <td><small>${esc(last.tecnico || '—')}</small></td>
+                  <td style="max-width:260px;"><small>${esc(String(last.descripcion || '—').slice(0, 140))}</small></td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      ` : '<div style="padding:14px; color:var(--muted); font-size:0.84rem;">Sin equipos con fallas repetidas en los últimos 90 días.</div>';
+    }
 
     // Catastro Vivo de Activos Identificados (conectado con Catastro de Equipos y borrable)
     const assetList = getMergedEquiposCatalog().sort((a, b) => b.eventos - a.eventos || b.cantidad - a.cantidad || a.complejo.localeCompare(b.complejo));
@@ -4106,6 +4204,10 @@
           else if (r.fotoAntesBase64 || r.fotoBase64) out.push('<span class="pill p-blue">📷 Antes local</span>');
           if (fd) out.push(`<a href="${esc(fd)}" target="_blank" style="color:var(--green); font-size:0.75rem;">📷 Después</a>`);
           else if (r.fotoDespuesBase64) out.push('<span class="pill p-green">📷 Después local</span>');
+          if (r.fotosGaleriaUrls) {
+            const extraG = String(r.fotosGaleriaUrls).split(/\s*[|\n]+\s*/).map(u => u.trim()).filter(u => u && u !== fa && u !== fd);
+            extraG.forEach((gu, gi) => out.push(`<a href="${esc(gu)}" target="_blank" style="color:#a7f3d0; font-size:0.75rem;">🖼️ +Foto ${gi + 2}</a>`));
+          }
           if (r.ocNumero) out.push(`<span class="pill p-blue">📄 ${esc(r.ocNumero)}</span>`);
           if (r.ocPdfUrl) out.push(`<a href="${esc(r.ocPdfUrl)}" target="_blank" style="color:var(--amber); font-size:0.75rem;">📑 Ver OC</a>`);
           else if (r.ocPdfBase64) out.push(`<a href="${r.ocPdfBase64}" download="OC_${esc(r.ocNumero || r.id)}" style="color:var(--amber); font-size:0.75rem;">📑 OC local</a>`);
@@ -4586,6 +4688,20 @@
     <div id="openCompraList"></div>
   </div>
 
+  <div class="card" id="techStatsCard" style="border-color:rgba(16,185,129,0.45); background:linear-gradient(135deg,#0f172a,#062a20);">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <strong style="color:#34d399; font-size:0.9rem;">📊 Mi Avance <span id="techStatsWho" style="color:#a7f3d0; font-weight:600; font-size:0.78rem;"></span></strong>
+      <button type="button" class="btn" style="padding:4px 9px; font-size:0.74rem;" onclick="toggleTechStatsList()">📋 Ver mis cerrados del mes</button>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:8px;">
+      <div style="background:#0b1220; border:1px solid var(--border); border-radius:8px; padding:7px; text-align:center;"><div style="font-size:1.15rem; font-weight:800; color:#34d399;" id="stCerrHoy">0</div><div style="font-size:0.68rem; color:var(--muted);">Hoy</div></div>
+      <div style="background:#0b1220; border:1px solid var(--border); border-radius:8px; padding:7px; text-align:center;"><div style="font-size:1.15rem; font-weight:800; color:#38bdf8;" id="stCerrSem">0</div><div style="font-size:0.68rem; color:var(--muted);">Esta semana</div></div>
+      <div style="background:#0b1220; border:1px solid var(--border); border-radius:8px; padding:7px; text-align:center;"><div style="font-size:1.15rem; font-weight:800; color:#a7f3d0;" id="stCerrMes">0</div><div style="font-size:0.68rem; color:var(--muted);">Este mes</div></div>
+      <div style="background:#0b1220; border:1px solid var(--border); border-radius:8px; padding:7px; text-align:center;"><div style="font-size:1.15rem; font-weight:800; color:#fbbf24;" id="stPend">0</div><div style="font-size:0.68rem; color:var(--muted);">Pendientes</div></div>
+    </div>
+    <div id="techStatsList" style="display:none; margin-top:8px; max-height:220px; overflow-y:auto;"></div>
+  </div>
+
   <div class="card" id="assignedReqCard" style="display:none; border-color:rgba(56,189,248,0.55);">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
       <strong style="color:#38bdf8; font-size:0.9rem;">📩 Trabajos Derivados por Jefatura:</strong>
@@ -4605,7 +4721,7 @@
     <div class="row">
       <div>
         <label>Complejo / Cine *</label>
-        <input type="text" id="tCx" list="dlTCx" placeholder="Toca un cine abajo o escribe uno nuevo..." oninput="refreshAreaList(); renderCxChips(); renderSalaSelector(); saveDraft();" />
+        <input type="text" id="tCx" list="dlTCx" placeholder="Toca un cine abajo o escribe uno nuevo..." oninput="refreshAreaList(); renderCxChips(); renderSalaSelector(); checkEqRecurrence(); saveDraft();" />
         <datalist id="dlTCx"></datalist>
         <div id="cxQuickBtns" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
       </div>
@@ -4654,24 +4770,26 @@
     <div class="row">
       <div id="tAreaWrap">
         <label>Área / Zona *</label>
-        <input type="text" id="tArea" list="dlTAreas" placeholder="Ej: Confitería, Baño, Lobby..." oninput="refreshEqList(); saveDraft();" />
+        <input type="text" id="tArea" list="dlTAreas" placeholder="Ej: Confitería, Baño, Lobby..." oninput="refreshEqList(); checkEqRecurrence(); saveDraft();" />
         <datalist id="dlTAreas"></datalist>
       </div>
       <div>
         <label>Equipo / Activo <span id="tEqOptLbl">*</span></label>
-        <input type="text" id="tEquipo" list="dlTEquipos" placeholder="Ej: Chiller, Popera, Proyector..." oninput="saveDraft()" />
+        <input type="text" id="tEquipo" list="dlTEquipos" placeholder="Toca un equipo abajo o escribe..." oninput="checkEqRecurrence(); saveDraft();" />
         <datalist id="dlTEquipos"></datalist>
+        <div id="tEqQuickChips" style="display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;"></div>
       </div>
       <div style="max-width:120px;">
         <label>Cant. Equipos</label>
         <input type="number" id="tCant" min="1" value="1" oninput="saveDraft()" />
       </div>
     </div>
+    <div id="techRecurrenceBox" style="display:none; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.6); border-radius:10px; padding:10px; margin-bottom:10px; font-size:0.84rem;"></div>
 
     <div class="row">
       <div>
         <label>Técnico *</label>
-        <input type="text" id="tTec" list="dlTTec" placeholder="Tu nombre" oninput="saveDraft()" />
+        <input type="text" id="tTec" list="dlTTec" placeholder="Tu nombre" oninput="renderTechStats(); saveDraft();" />
         <datalist id="dlTTec"></datalist>
       </div>
       <div>
@@ -4735,14 +4853,18 @@
 
     <div class="row" style="margin-bottom:12px;">
       <div>
-        <label>📷 Foto ANTES (al tomar el equipo)</label>
-        <input type="file" id="tFotoAntes" accept="image/*" onchange="onPhotoAntes(event)" />
+        <label>📷 Fotos ANTES (hasta 5 fotos · vista previa antes de enviar)</label>
+        <input type="file" id="tFotoAntes" accept="image/*" multiple onchange="onPhotoAntes(event)" />
+        <div id="tCntAntes" style="font-size:0.74rem; color:var(--muted); margin-top:4px;">0 / 5 fotos ANTES</div>
         <img id="tPrevAntes" class="prev" alt="Foto antes" />
+        <div id="tGalAntes" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
       </div>
       <div>
-        <label>📷 Foto DESPUÉS (al terminar)</label>
-        <input type="file" id="tFotoDespues" accept="image/*" onchange="onPhotoDespues(event)" />
+        <label>📷 Fotos DESPUÉS (hasta 5 fotos · vista previa antes de enviar)</label>
+        <input type="file" id="tFotoDespues" accept="image/*" multiple onchange="onPhotoDespues(event)" />
+        <div id="tCntDespues" style="font-size:0.74rem; color:var(--muted); margin-top:4px;">0 / 5 fotos DESPUÉS</div>
         <img id="tPrevDespues" class="prev" alt="Foto después" />
+        <div id="tGalDespues" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
       </div>
     </div>
 
@@ -4761,8 +4883,20 @@
     const OPEN_KEY = 'cineplanet_tecnico_open_v1';
     const LEARN_KEY = 'cineplanet_tecnico_learned_v1';
     const PROF_KEY = 'cineplanet_tecnico_profile_v1';
+    const REG_HIST_KEY = 'cineplanet_tecnico_reghist_v1';
+    function safeGetRawArr(k) { try { const v = localStorage.getItem(k) || sessionStorage.getItem(k); const p = v ? JSON.parse(v) : []; return Array.isArray(p) ? p : []; } catch { return []; } }
+    let REG_HISTORY = ${JSON.stringify((DB.registros || []).slice(0, 200).map(r => ({
+      id: r.id, estadoOt: r.estadoOt || 'Cerrado', fecha: r.fecha || '', fechaCierre: r.fechaCierre || '',
+      complejo: r.complejo || '', areaZona: r.areaZona || '', sala: r.sala || '', equipo: r.equipo || '',
+      tecnico: r.tecnico || '', tipoTrabajo: r.tipoTrabajo || '', materiales: r.materiales || '',
+      descripcion: r.descripcion || '', fotoAntesUrl: r.fotoAntesUrl || '', fotoDespuesUrl: r.fotoDespuesUrl || '',
+      fotosGaleriaUrls: r.fotosGaleriaUrls || ''
+    })))};
+    if (!REG_HISTORY.length) REG_HISTORY = safeGetRawArr(REG_HIST_KEY);
     let PHOTO_ANTES_B64 = '';
     let PHOTO_DESPUES_B64 = '';
+    let FOTOS_ANTES = [];
+    let FOTOS_DESPUES = [];
     let EQ_PHOTO_B64 = '';
     let CMP_FOTO_B64 = '';
     let AVATAR_B64 = '';
@@ -5018,7 +5152,13 @@
         if (cxOk && arOk && p.equipo) eqs.add(p.equipo);
       });
       if (!eqs.size) (EMBEDDED_CATALOGS.equipos || []).forEach(e => eqs.add(e));
-      document.getElementById('dlTEquipos').innerHTML = Array.from(eqs).sort().map(e => '<option value="'+esc(e)+'">').join('');
+      const eqList = Array.from(eqs).sort();
+      document.getElementById('dlTEquipos').innerHTML = eqList.map(e => '<option value="'+esc(e)+'">').join('');
+      const chipBox = document.getElementById('tEqQuickChips');
+      if (chipBox) {
+        chipBox.innerHTML = eqList.slice(0, 10).map(e => '<button type="button" class="chip-btn" style="padding:4px 8px;font-size:0.74rem;" data-eq="'+esc(e)+'" onclick="pickTechEq(this.dataset.eq)">⚙️ '+esc(e)+'</button>').join('');
+      }
+      checkEqRecurrence();
     }
 
     function renderOpenJobs() {
@@ -5290,10 +5430,10 @@
       if (tel) document.getElementById('pTel').value = tel;
       if (PROFILE.especialidad) document.getElementById('pEsp').value = PROFILE.especialidad;
       syncTechPushTag();
+      renderTechStats();
     }
 
-    function compressImg(ev, max, prevId, onDone) {
-      const f = ev.target.files[0];
+    function compressFileToB64(f, max, onDone) {
       if (!f) { onDone(''); return; }
       const rd = new FileReader();
       rd.onload = e => {
@@ -5303,14 +5443,21 @@
           if (w > max || h > max) { if (w > h) { h = Math.round(h*max/w); w = max; } else { w = Math.round(w*max/h); h = max; } }
           const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
           cv.getContext('2d').drawImage(img, 0, 0, w, h);
-          const b64 = cv.toDataURL('image/jpeg', max <= 300 ? 0.7 : 0.65);
-          const pv = document.getElementById(prevId);
-          if (pv) { pv.src = b64; pv.style.display = 'block'; }
-          onDone(b64);
+          onDone(cv.toDataURL('image/jpeg', max <= 300 ? 0.7 : 0.62));
         };
         img.src = e.target.result;
       };
       rd.readAsDataURL(f);
+    }
+
+    function compressImg(ev, max, prevId, onDone) {
+      const f = ev.target.files[0];
+      if (!f) { onDone(''); return; }
+      compressFileToB64(f, max, b64 => {
+        const pv = document.getElementById(prevId);
+        if (pv && b64) { pv.src = b64; pv.style.display = 'block'; }
+        onDone(b64);
+      });
     }
 
     function saveDraft() {
@@ -5344,7 +5491,9 @@
           selectedSeats: SELECTED_SEATS,
           av: AVATAR_B64 || PROFILE.fotoBase64 || '',
           fa: PHOTO_ANTES_B64,
-          fd: PHOTO_DESPUES_B64
+          fd: PHOTO_DESPUES_B64,
+          faArr: FOTOS_ANTES.slice(0, 5),
+          fdArr: FOTOS_DESPUES.slice(0, 5)
         };
         safeSet(DRAFT_KEY, JSON.stringify(d));
       } catch {}
@@ -5367,8 +5516,12 @@
         if (d.tFalta) document.getElementById('tFalta').checked = true;
         if (d.tExt) { document.getElementById('tExt').checked = true; document.getElementById('boxExt').style.display = 'block'; }
         if (d.av) { AVATAR_B64 = d.av; const p = document.getElementById('pAvatarPrev'); p.src = d.av; p.style.display = 'block'; }
-        if (d.fa) { PHOTO_ANTES_B64 = d.fa; const p = document.getElementById('tPrevAntes'); p.src = d.fa; p.style.display = 'block'; }
-        if (d.fd) { PHOTO_DESPUES_B64 = d.fd; const p = document.getElementById('tPrevDespues'); p.src = d.fd; p.style.display = 'block'; }
+        if (Array.isArray(d.faArr) && d.faArr.length) FOTOS_ANTES = d.faArr.slice(0, 5);
+        else if (d.fa) FOTOS_ANTES = [d.fa];
+        if (Array.isArray(d.fdArr) && d.fdArr.length) FOTOS_DESPUES = d.fdArr.slice(0, 5);
+        else if (d.fd) FOTOS_DESPUES = [d.fd];
+        renderTechGallery('antes');
+        renderTechGallery('despues');
         calcDur();
       } catch {}
     }
@@ -5424,9 +5577,118 @@
         }
       });
     }
-    function onPhotoAntes(ev) { compressImg(ev, 720, 'tPrevAntes', b => { PHOTO_ANTES_B64 = b; saveDraft(); }); }
-    function onPhotoDespues(ev) { compressImg(ev, 720, 'tPrevDespues', b => { PHOTO_DESPUES_B64 = b; saveDraft(); }); }
+    function renderTechGallery(side) {
+      const isA = side === 'antes';
+      const arr = isA ? FOTOS_ANTES : FOTOS_DESPUES;
+      const box = document.getElementById(isA ? 'tGalAntes' : 'tGalDespues');
+      const cnt = document.getElementById(isA ? 'tCntAntes' : 'tCntDespues');
+      if (isA) PHOTO_ANTES_B64 = arr[0] || '';
+      else PHOTO_DESPUES_B64 = arr[0] || '';
+      if (cnt) {
+        cnt.textContent = arr.length + ' / 5 fotos ' + (isA ? 'ANTES' : 'DESPUÉS') + (arr.length >= 5 ? ' (máx. alcanzado)' : '');
+        cnt.style.color = arr.length ? '#34d399' : 'var(--muted)';
+      }
+      if (!box) return;
+      box.innerHTML = arr.map((src, idx) =>
+        '<div style="position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;border:1px solid #334155;">' +
+          '<img src="' + src + '" style="width:100%;height:100%;object-fit:cover;" alt="Foto ' + (idx + 1) + '" />' +
+          '<button type="button" onclick="removeTechPhoto(\\'' + side + '\\',' + idx + ')" style="position:absolute;top:2px;right:2px;background:rgba(15,23,42,0.85);color:#fca5a5;border:1px solid #ef4444;border-radius:999px;width:20px;height:20px;font-size:11px;line-height:18px;padding:0;cursor:pointer;">✕</button>' +
+        '</div>'
+      ).join('');
+    }
+    function removeTechPhoto(side, idx) {
+      if (side === 'antes') FOTOS_ANTES.splice(idx, 1);
+      else FOTOS_DESPUES.splice(idx, 1);
+      renderTechGallery(side);
+      saveDraft();
+    }
+    function addPhotosToSide(ev, side) {
+      const files = Array.from((ev && ev.target && ev.target.files) || []);
+      if (!files.length) return;
+      const arr = side === 'antes' ? FOTOS_ANTES : FOTOS_DESPUES;
+      const avail = Math.max(0, 5 - arr.length);
+      if (!avail) {
+        alert('Máximo 5 fotos en esta sección (10 en total con Antes + Después).');
+        ev.target.value = '';
+        return;
+      }
+      const take = files.slice(0, avail);
+      if (files.length > avail) alert('Se agregarán ' + avail + ' foto(s) para respetar el máximo de 5.');
+      let done = 0;
+      take.forEach(f => compressFileToB64(f, 720, b64 => {
+        if (b64) arr.push(b64);
+        done++;
+        if (done === take.length) {
+          renderTechGallery(side);
+          saveDraft();
+        }
+      }));
+      ev.target.value = '';
+    }
+    function onPhotoAntes(ev) { addPhotosToSide(ev, 'antes'); }
+    function onPhotoDespues(ev) { addPhotosToSide(ev, 'despues'); }
     function onEqPhoto(ev) { compressImg(ev, 720, 'eqTPrev', b => { EQ_PHOTO_B64 = b; }); }
+
+    function renderTechStats() {
+      const hoyEl = document.getElementById('stCerrHoy');
+      if (!hoyEl) return;
+      const myN = norm((PROFILE && PROFILE.nombre) || (document.getElementById('tTec') && document.getElementById('tTec').value) || '');
+      const whoEl = document.getElementById('techStatsWho');
+      if (whoEl) whoEl.textContent = myN ? ('· ' + (PROFILE.nombre || document.getElementById('tTec').value)) : '(configura tu nombre)';
+      const now = new Date(), ymd = now.toISOString().slice(0, 10), ym = ymd.slice(0, 7);
+      const day = now.getDay() || 7;
+      const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day + 1).toISOString().slice(0, 10);
+      const mine = (REG_HISTORY || []).filter(r => !myN || norm(r.tecnico) === myN);
+      const closed = mine.filter(r => (r.estadoOt || 'Cerrado') === 'Cerrado');
+      const cHoy = closed.filter(r => String(r.fechaCierre || r.fecha || '').slice(0, 10) === ymd).length;
+      const cSem = closed.filter(r => { const d = String(r.fechaCierre || r.fecha || '').slice(0, 10); return d >= mon && d <= ymd; }).length;
+      const cMesList = closed.filter(r => String(r.fechaCierre || r.fecha || '').slice(0, 7) === ym);
+      const pendCnt = mine.filter(r => r.estadoOt === 'Pendiente' || r.estadoOt === 'Standby').length;
+      hoyEl.textContent = cHoy;
+      document.getElementById('stCerrSem').textContent = cSem;
+      document.getElementById('stCerrMes').textContent = cMesList.length;
+      document.getElementById('stPend').textContent = pendCnt;
+      const listEl = document.getElementById('techStatsList');
+      if (listEl) {
+        listEl.innerHTML = cMesList.length
+          ? cMesList.slice(0, 25).map(r => '<div style="padding:6px 8px;background:#0b1220;border:1px solid var(--border);border-radius:6px;margin-top:4px;font-size:0.78rem;"><strong>' + esc(String(r.fechaCierre || r.fecha || '').slice(0, 10)) + ' · ' + esc(r.complejo) + '</strong> — ' + esc(r.equipo || r.areaZona) + '<br><small style="color:var(--muted);">' + esc(String(r.descripcion || '').slice(0, 95)) + '</small></div>').join('')
+          : '<div style="font-size:0.78rem;color:var(--muted);padding:6px;">Sin tickets cerrados este mes todavía.</div>';
+      }
+    }
+    function toggleTechStatsList() {
+      const el = document.getElementById('techStatsList');
+      if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+    function toggleRecHist() {
+      const el = document.getElementById('techRecMore');
+      if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+    function pickTechEq(eq) {
+      const inp = document.getElementById('tEquipo');
+      if (inp) { inp.value = eq || ''; checkEqRecurrence(); saveDraft(); }
+    }
+    function checkEqRecurrence() {
+      const box = document.getElementById('techRecurrenceBox');
+      if (!box) return;
+      const cx = norm(document.getElementById('tCx').value.trim());
+      const eq = norm(document.getElementById('tEquipo').value.trim());
+      if (!cx || !eq || eq.length < 2) { box.style.display = 'none'; box.innerHTML = ''; return; }
+      const cutoff = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+      const matches = (REG_HISTORY || []).filter(r => norm(r.complejo) === cx && norm(r.equipo) && (norm(r.equipo) === eq || norm(r.equipo).includes(eq) || eq.includes(norm(r.equipo))));
+      if (!matches.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+      const last = matches[0];
+      const cnt90 = matches.filter(r => String(r.fecha || '').slice(0, 10) >= cutoff).length;
+      const dLast = String(last.fechaCierre || last.fecha || '').slice(0, 10);
+      const daysAgo = dLast ? Math.max(0, Math.round((Date.now() - new Date(dLast + 'T12:00:00').getTime()) / 86400000)) : null;
+      const firstUrls = (last.fotosGaleriaUrls ? String(last.fotosGaleriaUrls).split('|') : [last.fotoAntesUrl, last.fotoDespuesUrl]).map(x => String(x || '').trim()).filter(Boolean);
+      const photosHtml = firstUrls.slice(0, 3).map((u, i) => '<a href="' + esc(u) + '" target="_blank" style="color:#38bdf8;margin-right:8px;font-weight:700;">📷 Ver foto ' + (i + 1) + '</a>').join('');
+      const extraRows = matches.slice(1, 4).map(r => '<div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(245,158,11,0.35);font-size:0.78rem;"><strong>' + esc(String(r.fecha || '').slice(0, 10)) + '</strong> · ' + esc(r.tipoTrabajo || '') + ' · 👷 ' + esc(r.tecnico) + '<br>' + esc(r.descripcion || '') + '</div>').join('');
+      box.style.display = 'block';
+      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><strong style="color:#fbbf24;">⚠️ Equipo con Reincidencia: ' + matches.length + ' atención(es) previa(s) (' + cnt90 + ' en 90 días)</strong>' + (daysAgo != null ? '<span class="pill" style="background:rgba(239,68,68,0.2);color:#fca5a5;">Hace ' + daysAgo + ' día(s)</span>' : '') + '</div>' +
+        '<div style="margin-top:6px;color:#e2e8f0;"><strong>Último informe (' + esc(dLast) + '):</strong> 👷 ' + esc(last.tecnico) + ' · ' + esc(last.tipoTrabajo || '') + '<br>' + esc(last.descripcion || 'Sin detalle') + (last.materiales ? '<br><small style="color:#93c5fd;">🔩 Mat: ' + esc(last.materiales) + '</small>' : '') + '</div>' +
+        (photosHtml ? '<div style="margin-top:6px;">' + photosHtml + '</div>' : '') +
+        (extraRows ? '<button type="button" class="btn" style="padding:4px 8px;font-size:0.74rem;margin-top:6px;" onclick="toggleRecHist()">📜 Ver ' + Math.min(3, matches.length - 1) + ' informe(s) anterior(es)</button><div id="techRecMore" style="display:none;">' + extraRows + '</div>' : '');
+    }
 
     async function saveProfile() {
       const nom = document.getElementById('pNombre').value.trim();
@@ -5456,6 +5718,7 @@
       refreshAreaList();
       renderCxChips();
       if (ES_SALA) renderSalaSelector();
+      checkEqRecurrence();
       if (!nom) inp.focus();
     }
 
@@ -5829,6 +6092,18 @@
             Object.assign(SEAT_STATS, data.seatStats);
             if (ES_SALA && SAL_SELECTED && SAL_PARTE === 'Butacas') renderButacaMap();
           }
+          if (Array.isArray(data.registros)) {
+            REG_HISTORY = data.registros.slice(0, 300).map(r => ({
+              id: r.id, estadoOt: r.estadoOt || 'Cerrado', fecha: r.fecha || '', fechaCierre: r.fechaCierre || '',
+              complejo: r.complejo || '', areaZona: r.areaZona || '', sala: r.sala || '', equipo: r.equipo || '',
+              tecnico: r.tecnico || '', tipoTrabajo: r.tipoTrabajo || '', materiales: r.materiales || '',
+              descripcion: r.descripcion || '', fotoAntesUrl: r.fotoAntesUrl || '', fotoDespuesUrl: r.fotoDespuesUrl || '',
+              fotosGaleriaUrls: r.fotosGaleriaUrls || ''
+            }));
+            safeSet(REG_HIST_KEY, JSON.stringify(REG_HISTORY.slice(0, 200)));
+            renderTechStats();
+            checkEqRecurrence();
+          }
         }
       } catch {}
     }
@@ -5856,6 +6131,10 @@
       renderCxChips();
       renderEqCxChips();
       refreshAreaList();
+      renderTechStats();
+      renderTechGallery('antes');
+      renderTechGallery('despues');
+      checkEqRecurrence();
       document.getElementById('profileCard').style.display = PROFILE.nombre ? 'none' : 'block';
       renderOpenJobs();
       updateQueueUI();
@@ -6027,11 +6306,21 @@
         faltaRecurso: document.getElementById('tFalta').checked,
         derivadoExterna: ext, empresaExterna: ext ? document.getElementById('tExtNombre').value.trim() : '',
         descripcion: desc,
-        fotoAntesBase64: PHOTO_ANTES_B64,
-        fotoDespuesBase64: PHOTO_DESPUES_B64,
-        fotoBase64: PHOTO_ANTES_B64 || PHOTO_DESPUES_B64,
+        fotosAntesBase64: FOTOS_ANTES.slice(),
+        fotosDespuesBase64: FOTOS_DESPUES.slice(),
+        fotoAntesBase64: FOTOS_ANTES[0] || PHOTO_ANTES_B64,
+        fotoDespuesBase64: FOTOS_DESPUES[0] || PHOTO_DESPUES_B64,
+        fotoBase64: FOTOS_ANTES[0] || PHOTO_ANTES_B64 || FOTOS_DESPUES[0] || PHOTO_DESPUES_B64,
         fotoUrl: ''
       };
+      REG_HISTORY = [{
+        id: reg.id, estadoOt: reg.estadoOt, fecha: reg.fecha, fechaCierre: reg.fechaCierre,
+        complejo: reg.complejo, areaZona: reg.areaZona, sala: reg.sala, equipo: reg.equipo,
+        tecnico: reg.tecnico, tipoTrabajo: reg.tipoTrabajo, materiales: reg.materiales, descripcion: reg.descripcion,
+        fotoAntesUrl: '', fotoDespuesUrl: '', fotosGaleriaUrls: ''
+      }].concat(REG_HISTORY.filter(x => x.id !== reg.id));
+      safeSet(REG_HIST_KEY, JSON.stringify(REG_HISTORY.slice(0, 200)));
+      renderTechStats();
 
       // Aprender activo en el catálogo local del teléfono
       if (!allAssets().some(p => norm(p.complejo) === norm(cxNombre) && norm(p.area) === norm(area) && norm(p.equipo) === norm(eq))) {
@@ -6095,6 +6384,10 @@
       document.getElementById('tPrevDespues').style.display = 'none';
       PHOTO_ANTES_B64 = '';
       PHOTO_DESPUES_B64 = '';
+      FOTOS_ANTES = [];
+      FOTOS_DESPUES = [];
+      renderTechGallery('antes');
+      renderTechGallery('despues');
       SAL_SELECTED = '';
       SAL_PARTE = '';
       BUTACA_GENERAL = false;
@@ -6104,6 +6397,7 @@
       setEsSala(false);
       safeSet(DRAFT_KEY, JSON.stringify({ pNombre: PROFILE.nombre, pTel: PROFILE.telefono, pEsp: PROFILE.especialidad, av: PROFILE.fotoBase64 || AVATAR_B64 || '' }));
       refreshAreaList();
+      checkEqRecurrence();
 
       await flushQueue(false);
     }
@@ -6249,6 +6543,21 @@
     <button id="btnMgrSend" class="btn btn-go" onclick="sendMgrReq()">📩 Enviar Solicitud a Jefatura de Mantenimiento</button>
   </div>
 
+  <div class="card" style="border-color:rgba(16,185,129,0.45);">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <strong style="color:#34d399; font-size:0.94rem;">🌡️ Percepción de Aire / Clima en Salas (Sin Indicadores)</strong>
+      <span class="pill" style="background:rgba(16,185,129,0.16);color:#a7f3d0;">Vista Gerente</span>
+    </div>
+    <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">Marca si el aire está OK o requiere atención según tu percepción directa:</div>
+    <div id="mClimaSalas" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>
+    <div id="mClimaEstadoBtns" style="display:grid; grid-template-columns:repeat(2,1fr); gap:6px; margin-top:8px;"></div>
+    <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+      <input type="text" id="mClimaObs" placeholder="Nota opcional (ej: fila alta calurosa o falta aire)..." style="flex:1; min-width:180px;" />
+      <button type="button" id="btnMgrClimaSave" class="btn" style="background:#059669; color:#fff; border-color:#10b981;" onclick="saveMgrClima()">🌡️ Registrar Percepción</button>
+    </div>
+    <div id="mClimaLatest" style="margin-top:8px;"></div>
+  </div>
+
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
       <strong style="color:#34d399; font-size:0.94rem;">📋 Estado de tus Solicitudes</strong>
@@ -6262,8 +6571,11 @@
     const EMBEDDED_CATALOGS = ${catJson};
     const M_PROF_KEY = 'cp_gerente_prof_v1';
     const M_CACHE_KEY = 'cp_gerente_reqs_v1';
+    const M_CLIMA_KEY = 'cp_gerente_clima_v1';
     const M_DRAFT_KEY = 'cp_gerente_draft_v1';
     let M_SALA = '';
+    let M_CLIMA_SALA = '';
+    let M_CLIMA_EST = 'OK';
     const safeGet = (k,fb) => {
       try { const v = sessionStorage.getItem(k); if (v != null && v !== 'null') return JSON.parse(v); } catch {}
       try { const v = localStorage.getItem(k); return (v == null || v === 'null') ? fb : JSON.parse(v); } catch { return fb; }
@@ -6277,6 +6589,8 @@
 
     let FOTO_B64 = '';
     let ALL_REQS = safeGet(M_CACHE_KEY, []);
+    let ALL_CLIMA = ${JSON.stringify((DB.climaPercepcion || []).slice(0, 120))};
+    if (!ALL_CLIMA.length) ALL_CLIMA = safeGet(M_CLIMA_KEY, []);
     let PROF = safeGet(M_PROF_KEY, { nombre:'', telefono:'', complejo:'' });
 
     function toggleMgrProfile(force) {
@@ -6304,6 +6618,7 @@
       safeSet(M_PROF_KEY, PROF);
       applyMgrProfileUI();
       renderMgrSalaChips();
+      renderMgrClimaBox();
       renderMgrList();
     }
 
@@ -6386,6 +6701,7 @@
 
     function renderMCxChips() {
       const cur = norm(document.getElementById('mCx').value.trim());
+      if (typeof renderMgrClimaBox === 'function') renderMgrClimaBox();
       const names = (EMBEDDED_CATALOGS.complejos || []).map(c => c.nombre).filter(Boolean).sort();
       document.getElementById('dlMCx').innerHTML = names.map(n => '<option value="'+esc(n)+'">').join('');
       document.getElementById('mCxChips').innerHTML = names.map(n => {
@@ -6544,6 +6860,78 @@
       }).join('') : '<div style="color:#94a3b8;font-size:0.84rem;padding:8px 0;">Sin solicitudes registradas aún para este complejo.</div>';
     }
 
+    const CLIMA_OPTS = [
+      { v: 'OK', lbl: '✅ Aire OK', bg: '#059669', bd: '#10b981' },
+      { v: 'Mucho frío', lbl: '🥶 Mucho frío', bg: '#0284c7', bd: '#38bdf8' },
+      { v: 'Mucho calor', lbl: '🥵 Mucho calor', bg: '#d97706', bd: '#f59e0b' },
+      { v: 'Requiere atención', lbl: '⚠️ Requiere atención', bg: '#dc2626', bd: '#ef4444' }
+    ];
+    function pickMgrClimaSala(s) { M_CLIMA_SALA = s || ''; renderMgrClimaBox(); }
+    function pickMgrClimaEst(est) { M_CLIMA_EST = est || 'OK'; renderMgrClimaBox(); }
+    function renderMgrClimaBox() {
+      const salBox = document.getElementById('mClimaSalas');
+      const estBox = document.getElementById('mClimaEstadoBtns');
+      const latBox = document.getElementById('mClimaLatest');
+      if (!salBox || !estBox || !latBox) return;
+      const cx = document.getElementById('mCx').value.trim();
+      const salas = getMgrSalasForCx(cx).concat(['Áreas Comunes / Lobby']);
+      if (!M_CLIMA_SALA || !salas.some(s => norm(s) === norm(M_CLIMA_SALA))) M_CLIMA_SALA = salas[0] || '';
+      salBox.innerHTML = cx
+        ? salas.map(s => '<button type="button" class="btn" style="padding:4px 9px;font-size:0.76rem;'+(norm(M_CLIMA_SALA)===norm(s)?'background:#059669;color:#fff;border-color:#10b981;':'')+'" data-s="'+esc(s)+'" onclick="pickMgrClimaSala(this.dataset.s)">'+esc(s)+'</button>').join('')
+        : '<span style="font-size:0.78rem;color:var(--muted);">Elige tu Complejo arriba para ver sus salas.</span>';
+      estBox.innerHTML = CLIMA_OPTS.map(o => {
+        const on = M_CLIMA_EST === o.v;
+        return '<button type="button" class="btn" style="padding:8px;font-size:0.82rem;'+(on?'background:'+o.bg+';color:#fff;border-color:'+o.bd+';':'')+'" data-v="'+esc(o.v)+'" onclick="pickMgrClimaEst(this.dataset.v)">'+o.lbl+'</button>';
+      }).join('');
+      const cxN = norm(cx);
+      const latestMap = {};
+      (ALL_CLIMA || []).filter(c => !cxN || norm(c.complejo) === cxN).forEach(c => {
+        const k = norm(c.sala);
+        if (k && !latestMap[k]) latestMap[k] = c;
+      });
+      const rows = Object.values(latestMap);
+      latBox.innerHTML = rows.length
+        ? '<div style="display:flex;flex-wrap:wrap;gap:6px;">' + rows.map(c => {
+            const col = c.estado === 'OK' ? '#34d399' : (c.estado === 'Mucho frío' ? '#38bdf8' : (c.estado === 'Mucho calor' ? '#fbbf24' : '#fca5a5'));
+            return '<span style="font-size:0.74rem;padding:4px 8px;border-radius:8px;background:#0b1220;border:1px solid var(--border);"><strong style="color:#e2e8f0;">'+esc(c.sala)+':</strong> <span style="color:'+col+';font-weight:700;">'+esc(c.estado)+'</span>'+(c.hora?' <small style="color:var(--muted);">('+esc(c.hora)+')</small>':'')+'</span>';
+          }).join('') + '</div>'
+        : '<div style="font-size:0.76rem;color:var(--muted);">Sin registros de clima para este complejo todavía.</div>';
+    }
+    async function saveMgrClima() {
+      const nom = document.getElementById('mGerente').value.trim();
+      const tel = document.getElementById('mTel').value.trim();
+      const cx = document.getElementById('mCx').value.trim();
+      if (!nom || !cx) { alert('Completa Tu Nombre y Complejo antes de registrar.'); toggleMgrProfile(true); return; }
+      if (!M_CLIMA_SALA) { alert('Selecciona una Sala o Área Común.'); return; }
+      if (!EMBEDDED_CONFIG.webhookUrl) { alert('⚠️ Falta la URL de Google Sheets.'); return; }
+      const d = new Date();
+      const obs = (document.getElementById('mClimaObs') && document.getElementById('mClimaObs').value.trim()) || '';
+      const entry = {
+        id: 'cli_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        fecha: d.toISOString().slice(0, 10),
+        hora: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'),
+        complejo: cx, sala: M_CLIMA_SALA, estado: M_CLIMA_EST || 'OK', observacion: obs, gerente: nom, telefono: tel
+      };
+      const btn = document.getElementById('btnMgrClimaSave');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Guardando...'; }
+      try {
+        await fetch(EMBEDDED_CONFIG.webhookUrl, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ sheetUrl: EMBEDDED_CONFIG.sheetUrl || '', climaPercepcion: [entry] })
+        });
+        ALL_CLIMA = [entry].concat(ALL_CLIMA || []);
+        safeSet(M_CLIMA_KEY, ALL_CLIMA.slice(0, 120));
+        if (document.getElementById('mClimaObs')) document.getElementById('mClimaObs').value = '';
+        renderMgrClimaBox();
+        alert('✅ Percepción de clima guardada (' + entry.sala + ': ' + entry.estado + ').');
+      } catch (err) {
+        alert('❌ Error al guardar clima: ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🌡️ Registrar Percepción'; }
+      }
+    }
+
     async function pullMgrReqs(silent) {
       if (!EMBEDDED_CONFIG.webhookUrl) return;
       try {
@@ -6559,11 +6947,17 @@
             });
             renderMCxChips();
             renderMgrSalaChips();
+            renderMgrClimaBox();
           }
           if (data.pushPublic && data.pushPublic.onesignalAppId) {
             EMBEDDED_CONFIG.onesignalAppId = data.pushPublic.onesignalAppId;
             safeSet(MGR_PUSH_KEY, data.pushPublic.onesignalAppId);
             initOneSignalMgr();
+          }
+          if (Array.isArray(data.climaPercepcion)) {
+            ALL_CLIMA = data.climaPercepcion;
+            safeSet(M_CLIMA_KEY, ALL_CLIMA.slice(0, 120));
+            renderMgrClimaBox();
           }
           if (Array.isArray(data.solicitudes)) {
             const cxF = norm((PROF && PROF.complejo) || '');
@@ -6673,6 +7067,7 @@
       document.getElementById('mStPill').textContent = EMBEDDED_CONFIG.webhookUrl ? '🟢 Conectado' : '⚠️ Sin URL';
       renderMCxChips();
       renderMgrSalaChips();
+      renderMgrClimaBox();
       renderMgrList();
       initOneSignalMgr();
       pullMgrReqs(true);

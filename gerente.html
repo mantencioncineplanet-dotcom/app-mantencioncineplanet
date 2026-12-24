@@ -96,6 +96,21 @@
     <button id="btnMgrSend" class="btn btn-go" onclick="sendMgrReq()">📩 Enviar Solicitud a Jefatura de Mantenimiento</button>
   </div>
 
+  <div class="card" style="border-color:rgba(16,185,129,0.45);">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <strong style="color:#34d399; font-size:0.94rem;">🌡️ Percepción de Aire / Clima en Salas (Sin Indicadores)</strong>
+      <span class="pill" style="background:rgba(16,185,129,0.16);color:#a7f3d0;">Vista Gerente</span>
+    </div>
+    <div style="font-size:0.78rem; color:var(--muted); margin-top:4px;">Marca si el aire está OK o requiere atención según tu percepción directa:</div>
+    <div id="mClimaSalas" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>
+    <div id="mClimaEstadoBtns" style="display:grid; grid-template-columns:repeat(2,1fr); gap:6px; margin-top:8px;"></div>
+    <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap;">
+      <input type="text" id="mClimaObs" placeholder="Nota opcional (ej: fila alta calurosa o falta aire)..." style="flex:1; min-width:180px;" />
+      <button type="button" id="btnMgrClimaSave" class="btn" style="background:#059669; color:#fff; border-color:#10b981;" onclick="saveMgrClima()">🌡️ Registrar Percepción</button>
+    </div>
+    <div id="mClimaLatest" style="margin-top:8px;"></div>
+  </div>
+
   <div class="card">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
       <strong style="color:#34d399; font-size:0.94rem;">📋 Estado de tus Solicitudes</strong>
@@ -109,8 +124,11 @@
     const EMBEDDED_CATALOGS = {"complejos":[{"id":"cx_copiapo","nombre":"Copiapó","salas":6,"salasEspeciales":[]},{"id":"cx_valparaiso","nombre":"Valparaíso","salas":4,"salasEspeciales":[]},{"id":"cx_costanera","nombre":"Costanera Center","salas":12,"salasEspeciales":["Sala 2 · Prime","Sala Prime","Sala Xtreme"],"totGeneral":5},{"id":"cx_florida","nombre":"Florida Center","salas":14,"salasEspeciales":[],"totGeneral":0},{"id":"cx_1796409657217","nombre":"Independencia","salas":8,"salasEspeciales":[],"totGeneral":0},{"id":"cx_1796395501376","nombre":"Alameda","salas":7,"salasEspeciales":[],"totGeneral":6},{"id":"cx_1796317976546","nombre":"Quilín","salas":6,"salasEspeciales":[],"totGeneral":0},{"id":"cx_curico","nombre":"Curicó","salas":4,"salasEspeciales":[]},{"id":"cx_concepcion","nombre":"Concepción","salas":7,"salasEspeciales":[]},{"id":"cx_temuco","nombre":"Temuco","salas":6,"salasEspeciales":[]},{"id":"cx_valdivia","nombre":"Valdivia","salas":6,"salasEspeciales":[]}]};
     const M_PROF_KEY = 'cp_gerente_prof_v1';
     const M_CACHE_KEY = 'cp_gerente_reqs_v1';
+    const M_CLIMA_KEY = 'cp_gerente_clima_v1';
     const M_DRAFT_KEY = 'cp_gerente_draft_v1';
     let M_SALA = '';
+    let M_CLIMA_SALA = '';
+    let M_CLIMA_EST = 'OK';
     const safeGet = (k,fb) => {
       try { const v = sessionStorage.getItem(k); if (v != null && v !== 'null') return JSON.parse(v); } catch {}
       try { const v = localStorage.getItem(k); return (v == null || v === 'null') ? fb : JSON.parse(v); } catch { return fb; }
@@ -124,6 +142,7 @@
 
     let FOTO_B64 = '';
     let ALL_REQS = safeGet(M_CACHE_KEY, []);
+    let ALL_CLIMA = safeGet(M_CLIMA_KEY, []);
     let PROF = safeGet(M_PROF_KEY, { nombre:'', telefono:'', complejo:'' });
 
     function toggleMgrProfile(force) {
@@ -151,6 +170,7 @@
       safeSet(M_PROF_KEY, PROF);
       applyMgrProfileUI();
       renderMgrSalaChips();
+      renderMgrClimaBox();
       renderMgrList();
     }
 
@@ -233,6 +253,7 @@
 
     function renderMCxChips() {
       const cur = norm(document.getElementById('mCx').value.trim());
+      if (typeof renderMgrClimaBox === 'function') renderMgrClimaBox();
       const names = (EMBEDDED_CATALOGS.complejos || []).map(c => c.nombre).filter(Boolean).sort();
       document.getElementById('dlMCx').innerHTML = names.map(n => '<option value="'+esc(n)+'">').join('');
       document.getElementById('mCxChips').innerHTML = names.map(n => {
@@ -391,6 +412,78 @@
       }).join('') : '<div style="color:#94a3b8;font-size:0.84rem;padding:8px 0;">Sin solicitudes registradas aún para este complejo.</div>';
     }
 
+    const CLIMA_OPTS = [
+      { v: 'OK', lbl: '✅ Aire OK', bg: '#059669', bd: '#10b981' },
+      { v: 'Mucho frío', lbl: '🥶 Mucho frío', bg: '#0284c7', bd: '#38bdf8' },
+      { v: 'Mucho calor', lbl: '🥵 Mucho calor', bg: '#d97706', bd: '#f59e0b' },
+      { v: 'Requiere atención', lbl: '⚠️ Requiere atención', bg: '#dc2626', bd: '#ef4444' }
+    ];
+    function pickMgrClimaSala(s) { M_CLIMA_SALA = s || ''; renderMgrClimaBox(); }
+    function pickMgrClimaEst(est) { M_CLIMA_EST = est || 'OK'; renderMgrClimaBox(); }
+    function renderMgrClimaBox() {
+      const salBox = document.getElementById('mClimaSalas');
+      const estBox = document.getElementById('mClimaEstadoBtns');
+      const latBox = document.getElementById('mClimaLatest');
+      if (!salBox || !estBox || !latBox) return;
+      const cx = document.getElementById('mCx').value.trim();
+      const salas = getMgrSalasForCx(cx).concat(['Áreas Comunes / Lobby']);
+      if (!M_CLIMA_SALA || !salas.some(s => norm(s) === norm(M_CLIMA_SALA))) M_CLIMA_SALA = salas[0] || '';
+      salBox.innerHTML = cx
+        ? salas.map(s => '<button type="button" class="btn" style="padding:4px 9px;font-size:0.76rem;'+(norm(M_CLIMA_SALA)===norm(s)?'background:#059669;color:#fff;border-color:#10b981;':'')+'" data-s="'+esc(s)+'" onclick="pickMgrClimaSala(this.dataset.s)">'+esc(s)+'</button>').join('')
+        : '<span style="font-size:0.78rem;color:var(--muted);">Elige tu Complejo arriba para ver sus salas.</span>';
+      estBox.innerHTML = CLIMA_OPTS.map(o => {
+        const on = M_CLIMA_EST === o.v;
+        return '<button type="button" class="btn" style="padding:8px;font-size:0.82rem;'+(on?'background:'+o.bg+';color:#fff;border-color:'+o.bd+';':'')+'" data-v="'+esc(o.v)+'" onclick="pickMgrClimaEst(this.dataset.v)">'+o.lbl+'</button>';
+      }).join('');
+      const cxN = norm(cx);
+      const latestMap = {};
+      (ALL_CLIMA || []).filter(c => !cxN || norm(c.complejo) === cxN).forEach(c => {
+        const k = norm(c.sala);
+        if (k && !latestMap[k]) latestMap[k] = c;
+      });
+      const rows = Object.values(latestMap);
+      latBox.innerHTML = rows.length
+        ? '<div style="display:flex;flex-wrap:wrap;gap:6px;">' + rows.map(c => {
+            const col = c.estado === 'OK' ? '#34d399' : (c.estado === 'Mucho frío' ? '#38bdf8' : (c.estado === 'Mucho calor' ? '#fbbf24' : '#fca5a5'));
+            return '<span style="font-size:0.74rem;padding:4px 8px;border-radius:8px;background:#0b1220;border:1px solid var(--border);"><strong style="color:#e2e8f0;">'+esc(c.sala)+':</strong> <span style="color:'+col+';font-weight:700;">'+esc(c.estado)+'</span>'+(c.hora?' <small style="color:var(--muted);">('+esc(c.hora)+')</small>':'')+'</span>';
+          }).join('') + '</div>'
+        : '<div style="font-size:0.76rem;color:var(--muted);">Sin registros de clima para este complejo todavía.</div>';
+    }
+    async function saveMgrClima() {
+      const nom = document.getElementById('mGerente').value.trim();
+      const tel = document.getElementById('mTel').value.trim();
+      const cx = document.getElementById('mCx').value.trim();
+      if (!nom || !cx) { alert('Completa Tu Nombre y Complejo antes de registrar.'); toggleMgrProfile(true); return; }
+      if (!M_CLIMA_SALA) { alert('Selecciona una Sala o Área Común.'); return; }
+      if (!EMBEDDED_CONFIG.webhookUrl) { alert('⚠️ Falta la URL de Google Sheets.'); return; }
+      const d = new Date();
+      const obs = (document.getElementById('mClimaObs') && document.getElementById('mClimaObs').value.trim()) || '';
+      const entry = {
+        id: 'cli_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        fecha: d.toISOString().slice(0, 10),
+        hora: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'),
+        complejo: cx, sala: M_CLIMA_SALA, estado: M_CLIMA_EST || 'OK', observacion: obs, gerente: nom, telefono: tel
+      };
+      const btn = document.getElementById('btnMgrClimaSave');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Guardando...'; }
+      try {
+        await fetch(EMBEDDED_CONFIG.webhookUrl, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ sheetUrl: EMBEDDED_CONFIG.sheetUrl || '', climaPercepcion: [entry] })
+        });
+        ALL_CLIMA = [entry].concat(ALL_CLIMA || []);
+        safeSet(M_CLIMA_KEY, ALL_CLIMA.slice(0, 120));
+        if (document.getElementById('mClimaObs')) document.getElementById('mClimaObs').value = '';
+        renderMgrClimaBox();
+        alert('✅ Percepción de clima guardada (' + entry.sala + ': ' + entry.estado + ').');
+      } catch (err) {
+        alert('❌ Error al guardar clima: ' + err.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🌡️ Registrar Percepción'; }
+      }
+    }
+
     async function pullMgrReqs(silent) {
       if (!EMBEDDED_CONFIG.webhookUrl) return;
       try {
@@ -406,11 +499,17 @@
             });
             renderMCxChips();
             renderMgrSalaChips();
+            renderMgrClimaBox();
           }
           if (data.pushPublic && data.pushPublic.onesignalAppId) {
             EMBEDDED_CONFIG.onesignalAppId = data.pushPublic.onesignalAppId;
             safeSet(MGR_PUSH_KEY, data.pushPublic.onesignalAppId);
             initOneSignalMgr();
+          }
+          if (Array.isArray(data.climaPercepcion)) {
+            ALL_CLIMA = data.climaPercepcion;
+            safeSet(M_CLIMA_KEY, ALL_CLIMA.slice(0, 120));
+            renderMgrClimaBox();
           }
           if (Array.isArray(data.solicitudes)) {
             const cxF = norm((PROF && PROF.complejo) || '');
@@ -520,6 +619,7 @@
       document.getElementById('mStPill').textContent = EMBEDDED_CONFIG.webhookUrl ? '🟢 Conectado' : '⚠️ Sin URL';
       renderMCxChips();
       renderMgrSalaChips();
+      renderMgrClimaBox();
       renderMgrList();
       initOneSignalMgr();
       pullMgrReqs(true);

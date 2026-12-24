@@ -251,6 +251,20 @@
     <div id="openCompraList"></div>
   </div>
 
+  <div class="card" id="techStatsCard" style="border-color:rgba(16,185,129,0.45); background:linear-gradient(135deg,#0f172a,#062a20);">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <strong style="color:#34d399; font-size:0.9rem;">📊 Mi Avance <span id="techStatsWho" style="color:#a7f3d0; font-weight:600; font-size:0.78rem;"></span></strong>
+      <button type="button" class="btn" style="padding:4px 9px; font-size:0.74rem;" onclick="toggleTechStatsList()">📋 Ver mis cerrados del mes</button>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:8px;">
+      <div style="background:#0b1220; border:1px solid var(--border); border-radius:8px; padding:7px; text-align:center;"><div style="font-size:1.15rem; font-weight:800; color:#34d399;" id="stCerrHoy">0</div><div style="font-size:0.68rem; color:var(--muted);">Hoy</div></div>
+      <div style="background:#0b1220; border:1px solid var(--border); border-radius:8px; padding:7px; text-align:center;"><div style="font-size:1.15rem; font-weight:800; color:#38bdf8;" id="stCerrSem">0</div><div style="font-size:0.68rem; color:var(--muted);">Esta semana</div></div>
+      <div style="background:#0b1220; border:1px solid var(--border); border-radius:8px; padding:7px; text-align:center;"><div style="font-size:1.15rem; font-weight:800; color:#a7f3d0;" id="stCerrMes">0</div><div style="font-size:0.68rem; color:var(--muted);">Este mes</div></div>
+      <div style="background:#0b1220; border:1px solid var(--border); border-radius:8px; padding:7px; text-align:center;"><div style="font-size:1.15rem; font-weight:800; color:#fbbf24;" id="stPend">0</div><div style="font-size:0.68rem; color:var(--muted);">Pendientes</div></div>
+    </div>
+    <div id="techStatsList" style="display:none; margin-top:8px; max-height:220px; overflow-y:auto;"></div>
+  </div>
+
   <div class="card" id="assignedReqCard" style="display:none; border-color:rgba(56,189,248,0.55);">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
       <strong style="color:#38bdf8; font-size:0.9rem;">📩 Trabajos Derivados por Jefatura:</strong>
@@ -270,7 +284,7 @@
     <div class="row">
       <div>
         <label>Complejo / Cine *</label>
-        <input type="text" id="tCx" list="dlTCx" placeholder="Toca un cine abajo o escribe uno nuevo..." oninput="refreshAreaList(); renderCxChips(); renderSalaSelector(); saveDraft();" />
+        <input type="text" id="tCx" list="dlTCx" placeholder="Toca un cine abajo o escribe uno nuevo..." oninput="refreshAreaList(); renderCxChips(); renderSalaSelector(); checkEqRecurrence(); saveDraft();" />
         <datalist id="dlTCx"></datalist>
         <div id="cxQuickBtns" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
       </div>
@@ -319,24 +333,26 @@
     <div class="row">
       <div id="tAreaWrap">
         <label>Área / Zona *</label>
-        <input type="text" id="tArea" list="dlTAreas" placeholder="Ej: Confitería, Baño, Lobby..." oninput="refreshEqList(); saveDraft();" />
+        <input type="text" id="tArea" list="dlTAreas" placeholder="Ej: Confitería, Baño, Lobby..." oninput="refreshEqList(); checkEqRecurrence(); saveDraft();" />
         <datalist id="dlTAreas"></datalist>
       </div>
       <div>
         <label>Equipo / Activo <span id="tEqOptLbl">*</span></label>
-        <input type="text" id="tEquipo" list="dlTEquipos" placeholder="Ej: Chiller, Popera, Proyector..." oninput="saveDraft()" />
+        <input type="text" id="tEquipo" list="dlTEquipos" placeholder="Toca un equipo abajo o escribe..." oninput="checkEqRecurrence(); saveDraft();" />
         <datalist id="dlTEquipos"></datalist>
+        <div id="tEqQuickChips" style="display:flex; flex-wrap:wrap; gap:5px; margin-top:6px;"></div>
       </div>
       <div style="max-width:120px;">
         <label>Cant. Equipos</label>
         <input type="number" id="tCant" min="1" value="1" oninput="saveDraft()" />
       </div>
     </div>
+    <div id="techRecurrenceBox" style="display:none; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.6); border-radius:10px; padding:10px; margin-bottom:10px; font-size:0.84rem;"></div>
 
     <div class="row">
       <div>
         <label>Técnico *</label>
-        <input type="text" id="tTec" list="dlTTec" placeholder="Tu nombre" oninput="saveDraft()" />
+        <input type="text" id="tTec" list="dlTTec" placeholder="Tu nombre" oninput="renderTechStats(); saveDraft();" />
         <datalist id="dlTTec"></datalist>
       </div>
       <div>
@@ -400,14 +416,18 @@
 
     <div class="row" style="margin-bottom:12px;">
       <div>
-        <label>📷 Foto ANTES (al tomar el equipo)</label>
-        <input type="file" id="tFotoAntes" accept="image/*" onchange="onPhotoAntes(event)" />
+        <label>📷 Fotos ANTES (hasta 5 fotos · vista previa antes de enviar)</label>
+        <input type="file" id="tFotoAntes" accept="image/*" multiple onchange="onPhotoAntes(event)" />
+        <div id="tCntAntes" style="font-size:0.74rem; color:var(--muted); margin-top:4px;">0 / 5 fotos ANTES</div>
         <img id="tPrevAntes" class="prev" alt="Foto antes" />
+        <div id="tGalAntes" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
       </div>
       <div>
-        <label>📷 Foto DESPUÉS (al terminar)</label>
-        <input type="file" id="tFotoDespues" accept="image/*" onchange="onPhotoDespues(event)" />
+        <label>📷 Fotos DESPUÉS (hasta 5 fotos · vista previa antes de enviar)</label>
+        <input type="file" id="tFotoDespues" accept="image/*" multiple onchange="onPhotoDespues(event)" />
+        <div id="tCntDespues" style="font-size:0.74rem; color:var(--muted); margin-top:4px;">0 / 5 fotos DESPUÉS</div>
         <img id="tPrevDespues" class="prev" alt="Foto después" />
+        <div id="tGalDespues" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
       </div>
     </div>
 
@@ -416,7 +436,7 @@
 
   <script>
     const EMBEDDED_CONFIG = {"webhookUrl":"https://script.google.com/macros/s/AKfycbxNC5qcKqX9qBBH5mC2ojoYyBrzmaqBIIlXlpMsN-9kTnuWMjqLxwyM6NuzWIIMl1_F/exec","sheetUrl":"https://docs.google.com/spreadsheets/d/1L1j46ikRSt3hYAEOLriazCQASLPAdMQ_eyBxyyNhVXo/edit"};
-    const EMBEDDED_CATALOGS = {"complejos":[{"id":"cx_copiapo","nombre":"Copiapó","salas":6,"salasEspeciales":[]},{"id":"cx_valparaiso","nombre":"Valparaíso","salas":4,"salasEspeciales":[]},{"id":"cx_costanera","nombre":"Costanera Center","salas":12,"salasEspeciales":["Sala 2 · Prime","Sala Prime","Sala Xtreme"],"totGeneral":5},{"id":"cx_florida","nombre":"Florida Center","salas":14,"salasEspeciales":[],"totGeneral":0},{"id":"cx_1796409657217","nombre":"Independencia","salas":8,"salasEspeciales":[],"totGeneral":0},{"id":"cx_1796395501376","nombre":"Alameda","salas":7,"salasEspeciales":[],"totGeneral":6},{"id":"cx_1796317976546","nombre":"Quilín","salas":6,"salasEspeciales":[],"totGeneral":0},{"id":"cx_curico","nombre":"Curicó","salas":4,"salasEspeciales":[]},{"id":"cx_concepcion","nombre":"Concepción","salas":7,"salasEspeciales":[]},{"id":"cx_temuco","nombre":"Temuco","salas":6,"salasEspeciales":[]},{"id":"cx_valdivia","nombre":"Valdivia","salas":6,"salasEspeciales":[]}],"tecnicos":["David vasquez","Roberto veas","Luis","Álvaro Rodriguez","Alvaro","Juan","Eléctrico A (Florida)","Eléctrico B","Gasfíter","David Vázquez","Equipo Planta"],"areas":["Florida Center","Baño discapacitados hombre","Ingreso","Sala 5","Área general / Pisos","Acceso / Cierre","Lobby","Sala 2","Sala 6","Confitería","Confitería / Cocina","Sector Cajas","Ingreso de personal","Pasillo cine","Techo / Cielo ingreso","Pisos ingreso a salas","Salidas de emergencia"],"equipos":["SYS-CONF-03 (Poperas)","SYS-ELEC-04 (Tableros e Iluminación)","Herramientas y Dotación Técnica","Máquinas Poeras","Tableros Eléctricos","Llave / Grifería baño discapacitados","Sistema de iluminación ingreso","Ventilador / Manejadora Sala 5","Baldosas de piso","Cortina de cierre","Aire acondicionado Lobby","Climatización Sala 2","Climatización / Equipo Sala 6","Ollas de aceite (Poperas)","Extractor","Warmer (vitrina térmica)","Iluminación Sector Cajas","Puerta ingreso personal","Luminaria LED pasillo","Cielo raso / Placa de techo ingreso","Adhesivo antideslizante / Demarcación de piso","Vías de evacuación / Puertas de emergencia"],"assetsMap":[{"complejoId":"cx_florida","complejo":"Florida Center","area":"Florida Center","equipo":"SYS-CONF-03 (Poperas)"},{"complejoId":"cx_florida","complejo":"Florida Center","area":"Florida Center","equipo":"SYS-ELEC-04 (Tableros e Iluminación)"},{"complejoId":"cx_florida","complejo":"Florida Center","area":"Florida Center","equipo":"Herramientas y Dotación Técnica"},{"complejoId":"cx_florida","complejo":"Florida Center","area":"Florida Center","equipo":"Máquinas Poeras"},{"complejoId":"cx_florida","complejo":"Florida Center","area":"Florida Center","equipo":"Tableros Eléctricos"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Baño discapacitados hombre","equipo":"Llave / Grifería baño discapacitados"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Ingreso","equipo":"Sistema de iluminación ingreso"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Sala 5","equipo":"Ventilador / Manejadora Sala 5"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Área general / Pisos","equipo":"Baldosas de piso"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Acceso / Cierre","equipo":"Cortina de cierre"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Lobby","equipo":"Aire acondicionado Lobby"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Sala 2","equipo":"Climatización Sala 2"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Sala 6","equipo":"Climatización / Equipo Sala 6"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Confitería","equipo":"Ollas de aceite (Poperas)"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Confitería / Cocina","equipo":"Extractor"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Confitería","equipo":"Warmer (vitrina térmica)"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Sector Cajas","equipo":"Iluminación Sector Cajas"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Ingreso de personal","equipo":"Puerta ingreso personal"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Pasillo cine","equipo":"Luminaria LED pasillo"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Techo / Cielo ingreso","equipo":"Cielo raso / Placa de techo ingreso"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Pisos ingreso a salas","equipo":"Adhesivo antideslizante / Demarcación de piso"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Salidas de emergencia","equipo":"Vías de evacuación / Puertas de emergencia"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Baño discapacitados hombre","equipo":"Llave / Grifería baño discapacitados"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Ingreso","equipo":"Sistema de iluminación ingreso"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Sala 5","equipo":"Ventilador / Manejadora Sala 5"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Área general / Pisos","equipo":"Baldosas de piso"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Acceso / Cierre","equipo":"Cortina de cierre"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Lobby","equipo":"Aire acondicionado Lobby"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Sala 2","equipo":"Climatización Sala 2"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Sala 6","equipo":"Climatización / Equipo Sala 6"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Confitería","equipo":"Ollas de aceite (Poperas)"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Confitería / Cocina","equipo":"Extractor"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Confitería","equipo":"Warmer (vitrina térmica)"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Sector Cajas","equipo":"Iluminación Sector Cajas"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Ingreso de personal","equipo":"Puerta ingreso personal"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Pasillo cine","equipo":"Luminaria LED pasillo"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Techo / Cielo ingreso","equipo":"Cielo raso / Placa de techo ingreso"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Pisos ingreso a salas","equipo":"Adhesivo antideslizante / Demarcación de piso"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Salidas de emergencia","equipo":"Vías de evacuación / Puertas de emergencia"}],"materiales":[],"herramientas":[]};
+    const EMBEDDED_CATALOGS = {"complejos":[{"id":"cx_copiapo","nombre":"Copiapó","salas":6,"salasEspeciales":[]},{"id":"cx_valparaiso","nombre":"Valparaíso","salas":4,"salasEspeciales":[]},{"id":"cx_costanera","nombre":"Costanera Center","salas":12,"salasEspeciales":["Sala 2 · Prime","Sala Prime","Sala Xtreme"],"totGeneral":5},{"id":"cx_florida","nombre":"Florida Center","salas":14,"salasEspeciales":[],"totGeneral":0},{"id":"cx_1796409657217","nombre":"Independencia","salas":8,"salasEspeciales":[],"totGeneral":0},{"id":"cx_1796395501376","nombre":"Alameda","salas":7,"salasEspeciales":[],"totGeneral":6},{"id":"cx_1796317976546","nombre":"Quilín","salas":6,"salasEspeciales":[],"totGeneral":0},{"id":"cx_curico","nombre":"Curicó","salas":4,"salasEspeciales":[]},{"id":"cx_concepcion","nombre":"Concepción","salas":7,"salasEspeciales":[]},{"id":"cx_temuco","nombre":"Temuco","salas":6,"salasEspeciales":[]},{"id":"cx_valdivia","nombre":"Valdivia","salas":6,"salasEspeciales":[]}],"tecnicos":["David vasquez","Roberto veas","Luis","Álvaro Rodriguez","Alvaro","Juan","Eléctrico A (Florida)","Eléctrico B","Gasfíter","David Vázquez","Equipo Planta"],"areas":["Florida Center","Baño discapacitados hombre","Ingreso","Sala 5","Área general / Pisos","Acceso / Cierre","Lobby","Sala 2","Sala 6","Confitería","Confitería / Cocina","Sector Cajas","Ingreso de personal","Pasillo cine","Techo / Cielo ingreso","Pisos ingreso a salas","Salidas de emergencia"],"equipos":["SYS-CONF-03 (Poperas)","SYS-ELEC-04 (Tableros e Iluminación)","Herramientas y Dotación Técnica","Máquinas Poeras","Tableros Eléctricos","Llave / Grifería baño discapacitados","Sistema de iluminación ingreso","Ventilador / Manejadora Sala 5","Baldosas de piso","Cortina de cierre","Aire acondicionado Lobby","Climatización Sala 2","Climatización / Equipo Sala 6","Ollas de aceite (Poperas)","Extractor","Warmer (vitrina térmica)","Iluminación Sector Cajas","Puerta ingreso personal","Luminaria LED pasillo","Cielo raso / Placa de techo ingreso","Adhesivo antideslizante / Demarcación de piso","Vías de evacuación / Puertas de emergencia"],"assetsMap":[{"complejoId":"cx_florida","complejo":"Florida Center","area":"Florida Center","equipo":"SYS-CONF-03 (Poperas)"},{"complejoId":"cx_florida","complejo":"Florida Center","area":"Florida Center","equipo":"SYS-ELEC-04 (Tableros e Iluminación)"},{"complejoId":"cx_florida","complejo":"Florida Center","area":"Florida Center","equipo":"Herramientas y Dotación Técnica"},{"complejoId":"cx_florida","complejo":"Florida Center","area":"Florida Center","equipo":"Máquinas Poeras"},{"complejoId":"cx_florida","complejo":"Florida Center","area":"Florida Center","equipo":"Tableros Eléctricos"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Baño discapacitados hombre","equipo":"Llave / Grifería baño discapacitados"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Ingreso","equipo":"Sistema de iluminación ingreso"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Sala 5","equipo":"Ventilador / Manejadora Sala 5"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Área general / Pisos","equipo":"Baldosas de piso"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Acceso / Cierre","equipo":"Cortina de cierre"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Lobby","equipo":"Aire acondicionado Lobby"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Sala 2","equipo":"Climatización Sala 2"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Sala 6","equipo":"Climatización / Equipo Sala 6"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Confitería","equipo":"Ollas de aceite (Poperas)"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Confitería / Cocina","equipo":"Extractor"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Confitería","equipo":"Warmer (vitrina térmica)"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Sector Cajas","equipo":"Iluminación Sector Cajas"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Ingreso de personal","equipo":"Puerta ingreso personal"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Pasillo cine","equipo":"Luminaria LED pasillo"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Techo / Cielo ingreso","equipo":"Cielo raso / Placa de techo ingreso"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Pisos ingreso a salas","equipo":"Adhesivo antideslizante / Demarcación de piso"},{"complejoId":"cx_quilin","complejo":"Sin complejo","area":"Salidas de emergencia","equipo":"Vías de evacuación / Puertas de emergencia"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Baño discapacitados hombre","equipo":"Llave / Grifería baño discapacitados"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Ingreso","equipo":"Sistema de iluminación ingreso"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Sala 5","equipo":"Ventilador / Manejadora Sala 5"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Área general / Pisos","equipo":"Baldosas de piso"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Acceso / Cierre","equipo":"Cortina de cierre"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Lobby","equipo":"Aire acondicionado Lobby"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Sala 2","equipo":"Climatización Sala 2"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Sala 6","equipo":"Climatización / Equipo Sala 6"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Confitería","equipo":"Ollas de aceite (Poperas)"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Confitería / Cocina","equipo":"Extractor"},{"complejoId":"cx_1796317976546","area":"Confitería","complejo":"Quilin","equipo":"Warmer (vitrina térmica)"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Sector Cajas","equipo":"Iluminación Sector Cajas"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Ingreso de personal","equipo":"Puerta ingreso personal"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Pasillo cine","equipo":"Luminaria LED pasillo"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Techo / Cielo ingreso","equipo":"Cielo raso / Placa de techo ingreso"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Pisos ingreso a salas","equipo":"Adhesivo antideslizante / Demarcación de piso"},{"complejoId":"cx_1796317976546","complejo":"Quilin","area":"Salidas de emergencia","equipo":"Vías de evacuación / Puertas de emergencia"}],"materiales":[],"herramientas":[]};
     const Q_KEY = 'cineplanet_tecnico_queue_v1';
     const SEAT_STATS = {};
     const DEFAULT_SALA_PARTES = ['Butacas', 'Cabina / Proyección', 'Climatización (HVAC)', 'Iluminación', 'Audio / Pantalla', 'Puertas / Evacuación', 'Piso / Cielo / Muros'];
@@ -426,8 +446,13 @@
     const OPEN_KEY = 'cineplanet_tecnico_open_v1';
     const LEARN_KEY = 'cineplanet_tecnico_learned_v1';
     const PROF_KEY = 'cineplanet_tecnico_profile_v1';
+    const REG_HIST_KEY = 'cineplanet_tecnico_reghist_v1';
+    let REG_HISTORY = safeGetRawArr(REG_HIST_KEY);
+    function safeGetRawArr(k) { try { const v = localStorage.getItem(k) || sessionStorage.getItem(k); const p = v ? JSON.parse(v) : []; return Array.isArray(p) ? p : []; } catch { return []; } }
     let PHOTO_ANTES_B64 = '';
     let PHOTO_DESPUES_B64 = '';
+    let FOTOS_ANTES = [];
+    let FOTOS_DESPUES = [];
     let EQ_PHOTO_B64 = '';
     let CMP_FOTO_B64 = '';
     let AVATAR_B64 = '';
@@ -681,7 +706,13 @@
         if (cxOk && arOk && p.equipo) eqs.add(p.equipo);
       });
       if (!eqs.size) (EMBEDDED_CATALOGS.equipos || []).forEach(e => eqs.add(e));
-      document.getElementById('dlTEquipos').innerHTML = Array.from(eqs).sort().map(e => '<option value="'+esc(e)+'">').join('');
+      const eqList = Array.from(eqs).sort();
+      document.getElementById('dlTEquipos').innerHTML = eqList.map(e => '<option value="'+esc(e)+'">').join('');
+      const chipBox = document.getElementById('tEqQuickChips');
+      if (chipBox) {
+        chipBox.innerHTML = eqList.slice(0, 10).map(e => '<button type="button" class="chip-btn" style="padding:4px 8px;font-size:0.74rem;" data-eq="'+esc(e)+'" onclick="pickTechEq(this.dataset.eq)">⚙️ '+esc(e)+'</button>').join('');
+      }
+      checkEqRecurrence();
     }
 
     function renderOpenJobs() {
@@ -953,10 +984,10 @@
       if (tel) document.getElementById('pTel').value = tel;
       if (PROFILE.especialidad) document.getElementById('pEsp').value = PROFILE.especialidad;
       syncTechPushTag();
+      renderTechStats();
     }
 
-    function compressImg(ev, max, prevId, onDone) {
-      const f = ev.target.files[0];
+    function compressFileToB64(f, max, onDone) {
       if (!f) { onDone(''); return; }
       const rd = new FileReader();
       rd.onload = e => {
@@ -966,14 +997,21 @@
           if (w > max || h > max) { if (w > h) { h = Math.round(h*max/w); w = max; } else { w = Math.round(w*max/h); h = max; } }
           const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
           cv.getContext('2d').drawImage(img, 0, 0, w, h);
-          const b64 = cv.toDataURL('image/jpeg', max <= 300 ? 0.7 : 0.65);
-          const pv = document.getElementById(prevId);
-          if (pv) { pv.src = b64; pv.style.display = 'block'; }
-          onDone(b64);
+          onDone(cv.toDataURL('image/jpeg', max <= 300 ? 0.7 : 0.62));
         };
         img.src = e.target.result;
       };
       rd.readAsDataURL(f);
+    }
+
+    function compressImg(ev, max, prevId, onDone) {
+      const f = ev.target.files[0];
+      if (!f) { onDone(''); return; }
+      compressFileToB64(f, max, b64 => {
+        const pv = document.getElementById(prevId);
+        if (pv && b64) { pv.src = b64; pv.style.display = 'block'; }
+        onDone(b64);
+      });
     }
 
     function saveDraft() {
@@ -1007,7 +1045,9 @@
           selectedSeats: SELECTED_SEATS,
           av: AVATAR_B64 || PROFILE.fotoBase64 || '',
           fa: PHOTO_ANTES_B64,
-          fd: PHOTO_DESPUES_B64
+          fd: PHOTO_DESPUES_B64,
+          faArr: FOTOS_ANTES.slice(0, 5),
+          fdArr: FOTOS_DESPUES.slice(0, 5)
         };
         safeSet(DRAFT_KEY, JSON.stringify(d));
       } catch {}
@@ -1030,8 +1070,12 @@
         if (d.tFalta) document.getElementById('tFalta').checked = true;
         if (d.tExt) { document.getElementById('tExt').checked = true; document.getElementById('boxExt').style.display = 'block'; }
         if (d.av) { AVATAR_B64 = d.av; const p = document.getElementById('pAvatarPrev'); p.src = d.av; p.style.display = 'block'; }
-        if (d.fa) { PHOTO_ANTES_B64 = d.fa; const p = document.getElementById('tPrevAntes'); p.src = d.fa; p.style.display = 'block'; }
-        if (d.fd) { PHOTO_DESPUES_B64 = d.fd; const p = document.getElementById('tPrevDespues'); p.src = d.fd; p.style.display = 'block'; }
+        if (Array.isArray(d.faArr) && d.faArr.length) FOTOS_ANTES = d.faArr.slice(0, 5);
+        else if (d.fa) FOTOS_ANTES = [d.fa];
+        if (Array.isArray(d.fdArr) && d.fdArr.length) FOTOS_DESPUES = d.fdArr.slice(0, 5);
+        else if (d.fd) FOTOS_DESPUES = [d.fd];
+        renderTechGallery('antes');
+        renderTechGallery('despues');
         calcDur();
       } catch {}
     }
@@ -1087,9 +1131,118 @@
         }
       });
     }
-    function onPhotoAntes(ev) { compressImg(ev, 720, 'tPrevAntes', b => { PHOTO_ANTES_B64 = b; saveDraft(); }); }
-    function onPhotoDespues(ev) { compressImg(ev, 720, 'tPrevDespues', b => { PHOTO_DESPUES_B64 = b; saveDraft(); }); }
+    function renderTechGallery(side) {
+      const isA = side === 'antes';
+      const arr = isA ? FOTOS_ANTES : FOTOS_DESPUES;
+      const box = document.getElementById(isA ? 'tGalAntes' : 'tGalDespues');
+      const cnt = document.getElementById(isA ? 'tCntAntes' : 'tCntDespues');
+      if (isA) PHOTO_ANTES_B64 = arr[0] || '';
+      else PHOTO_DESPUES_B64 = arr[0] || '';
+      if (cnt) {
+        cnt.textContent = arr.length + ' / 5 fotos ' + (isA ? 'ANTES' : 'DESPUÉS') + (arr.length >= 5 ? ' (máx. alcanzado)' : '');
+        cnt.style.color = arr.length ? '#34d399' : 'var(--muted)';
+      }
+      if (!box) return;
+      box.innerHTML = arr.map((src, idx) =>
+        '<div style="position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;border:1px solid #334155;">' +
+          '<img src="' + src + '" style="width:100%;height:100%;object-fit:cover;" alt="Foto ' + (idx + 1) + '" />' +
+          '<button type="button" onclick="removeTechPhoto(\'' + side + '\',' + idx + ')" style="position:absolute;top:2px;right:2px;background:rgba(15,23,42,0.85);color:#fca5a5;border:1px solid #ef4444;border-radius:999px;width:20px;height:20px;font-size:11px;line-height:18px;padding:0;cursor:pointer;">✕</button>' +
+        '</div>'
+      ).join('');
+    }
+    function removeTechPhoto(side, idx) {
+      if (side === 'antes') FOTOS_ANTES.splice(idx, 1);
+      else FOTOS_DESPUES.splice(idx, 1);
+      renderTechGallery(side);
+      saveDraft();
+    }
+    function addPhotosToSide(ev, side) {
+      const files = Array.from((ev && ev.target && ev.target.files) || []);
+      if (!files.length) return;
+      const arr = side === 'antes' ? FOTOS_ANTES : FOTOS_DESPUES;
+      const avail = Math.max(0, 5 - arr.length);
+      if (!avail) {
+        alert('Máximo 5 fotos en esta sección (10 en total con Antes + Después).');
+        ev.target.value = '';
+        return;
+      }
+      const take = files.slice(0, avail);
+      if (files.length > avail) alert('Se agregarán ' + avail + ' foto(s) para respetar el máximo de 5.');
+      let done = 0;
+      take.forEach(f => compressFileToB64(f, 720, b64 => {
+        if (b64) arr.push(b64);
+        done++;
+        if (done === take.length) {
+          renderTechGallery(side);
+          saveDraft();
+        }
+      }));
+      ev.target.value = '';
+    }
+    function onPhotoAntes(ev) { addPhotosToSide(ev, 'antes'); }
+    function onPhotoDespues(ev) { addPhotosToSide(ev, 'despues'); }
     function onEqPhoto(ev) { compressImg(ev, 720, 'eqTPrev', b => { EQ_PHOTO_B64 = b; }); }
+
+    function renderTechStats() {
+      const hoyEl = document.getElementById('stCerrHoy');
+      if (!hoyEl) return;
+      const myN = norm((PROFILE && PROFILE.nombre) || (document.getElementById('tTec') && document.getElementById('tTec').value) || '');
+      const whoEl = document.getElementById('techStatsWho');
+      if (whoEl) whoEl.textContent = myN ? ('· ' + (PROFILE.nombre || document.getElementById('tTec').value)) : '(configura tu nombre)';
+      const now = new Date(), ymd = now.toISOString().slice(0, 10), ym = ymd.slice(0, 7);
+      const day = now.getDay() || 7;
+      const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day + 1).toISOString().slice(0, 10);
+      const mine = (REG_HISTORY || []).filter(r => !myN || norm(r.tecnico) === myN);
+      const closed = mine.filter(r => (r.estadoOt || 'Cerrado') === 'Cerrado');
+      const cHoy = closed.filter(r => String(r.fechaCierre || r.fecha || '').slice(0, 10) === ymd).length;
+      const cSem = closed.filter(r => { const d = String(r.fechaCierre || r.fecha || '').slice(0, 10); return d >= mon && d <= ymd; }).length;
+      const cMesList = closed.filter(r => String(r.fechaCierre || r.fecha || '').slice(0, 7) === ym);
+      const pendCnt = mine.filter(r => r.estadoOt === 'Pendiente' || r.estadoOt === 'Standby').length;
+      hoyEl.textContent = cHoy;
+      document.getElementById('stCerrSem').textContent = cSem;
+      document.getElementById('stCerrMes').textContent = cMesList.length;
+      document.getElementById('stPend').textContent = pendCnt;
+      const listEl = document.getElementById('techStatsList');
+      if (listEl) {
+        listEl.innerHTML = cMesList.length
+          ? cMesList.slice(0, 25).map(r => '<div style="padding:6px 8px;background:#0b1220;border:1px solid var(--border);border-radius:6px;margin-top:4px;font-size:0.78rem;"><strong>' + esc(String(r.fechaCierre || r.fecha || '').slice(0, 10)) + ' · ' + esc(r.complejo) + '</strong> — ' + esc(r.equipo || r.areaZona) + '<br><small style="color:var(--muted);">' + esc(String(r.descripcion || '').slice(0, 95)) + '</small></div>').join('')
+          : '<div style="font-size:0.78rem;color:var(--muted);padding:6px;">Sin tickets cerrados este mes todavía.</div>';
+      }
+    }
+    function toggleTechStatsList() {
+      const el = document.getElementById('techStatsList');
+      if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+    function toggleRecHist() {
+      const el = document.getElementById('techRecMore');
+      if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+    }
+    function pickTechEq(eq) {
+      const inp = document.getElementById('tEquipo');
+      if (inp) { inp.value = eq || ''; checkEqRecurrence(); saveDraft(); }
+    }
+    function checkEqRecurrence() {
+      const box = document.getElementById('techRecurrenceBox');
+      if (!box) return;
+      const cx = norm(document.getElementById('tCx').value.trim());
+      const eq = norm(document.getElementById('tEquipo').value.trim());
+      if (!cx || !eq || eq.length < 2) { box.style.display = 'none'; box.innerHTML = ''; return; }
+      const cutoff = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+      const matches = (REG_HISTORY || []).filter(r => norm(r.complejo) === cx && norm(r.equipo) && (norm(r.equipo) === eq || norm(r.equipo).includes(eq) || eq.includes(norm(r.equipo))));
+      if (!matches.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+      const last = matches[0];
+      const cnt90 = matches.filter(r => String(r.fecha || '').slice(0, 10) >= cutoff).length;
+      const dLast = String(last.fechaCierre || last.fecha || '').slice(0, 10);
+      const daysAgo = dLast ? Math.max(0, Math.round((Date.now() - new Date(dLast + 'T12:00:00').getTime()) / 86400000)) : null;
+      const firstUrls = (last.fotosGaleriaUrls ? String(last.fotosGaleriaUrls).split('|') : [last.fotoAntesUrl, last.fotoDespuesUrl]).map(x => String(x || '').trim()).filter(Boolean);
+      const photosHtml = firstUrls.slice(0, 3).map((u, i) => '<a href="' + esc(u) + '" target="_blank" style="color:#38bdf8;margin-right:8px;font-weight:700;">📷 Ver foto ' + (i + 1) + '</a>').join('');
+      const extraRows = matches.slice(1, 4).map(r => '<div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(245,158,11,0.35);font-size:0.78rem;"><strong>' + esc(String(r.fecha || '').slice(0, 10)) + '</strong> · ' + esc(r.tipoTrabajo || '') + ' · 👷 ' + esc(r.tecnico) + '<br>' + esc(r.descripcion || '') + '</div>').join('');
+      box.style.display = 'block';
+      box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><strong style="color:#fbbf24;">⚠️ Equipo con Reincidencia: ' + matches.length + ' atención(es) previa(s) (' + cnt90 + ' en 90 días)</strong>' + (daysAgo != null ? '<span class="pill" style="background:rgba(239,68,68,0.2);color:#fca5a5;">Hace ' + daysAgo + ' día(s)</span>' : '') + '</div>' +
+        '<div style="margin-top:6px;color:#e2e8f0;"><strong>Último informe (' + esc(dLast) + '):</strong> 👷 ' + esc(last.tecnico) + ' · ' + esc(last.tipoTrabajo || '') + '<br>' + esc(last.descripcion || 'Sin detalle') + (last.materiales ? '<br><small style="color:#93c5fd;">🔩 Mat: ' + esc(last.materiales) + '</small>' : '') + '</div>' +
+        (photosHtml ? '<div style="margin-top:6px;">' + photosHtml + '</div>' : '') +
+        (extraRows ? '<button type="button" class="btn" style="padding:4px 8px;font-size:0.74rem;margin-top:6px;" onclick="toggleRecHist()">📜 Ver ' + Math.min(3, matches.length - 1) + ' informe(s) anterior(es)</button><div id="techRecMore" style="display:none;">' + extraRows + '</div>' : '');
+    }
 
     async function saveProfile() {
       const nom = document.getElementById('pNombre').value.trim();
@@ -1119,6 +1272,7 @@
       refreshAreaList();
       renderCxChips();
       if (ES_SALA) renderSalaSelector();
+      checkEqRecurrence();
       if (!nom) inp.focus();
     }
 
@@ -1492,6 +1646,18 @@
             Object.assign(SEAT_STATS, data.seatStats);
             if (ES_SALA && SAL_SELECTED && SAL_PARTE === 'Butacas') renderButacaMap();
           }
+          if (Array.isArray(data.registros)) {
+            REG_HISTORY = data.registros.slice(0, 300).map(r => ({
+              id: r.id, estadoOt: r.estadoOt || 'Cerrado', fecha: r.fecha || '', fechaCierre: r.fechaCierre || '',
+              complejo: r.complejo || '', areaZona: r.areaZona || '', sala: r.sala || '', equipo: r.equipo || '',
+              tecnico: r.tecnico || '', tipoTrabajo: r.tipoTrabajo || '', materiales: r.materiales || '',
+              descripcion: r.descripcion || '', fotoAntesUrl: r.fotoAntesUrl || '', fotoDespuesUrl: r.fotoDespuesUrl || '',
+              fotosGaleriaUrls: r.fotosGaleriaUrls || ''
+            }));
+            safeSet(REG_HIST_KEY, JSON.stringify(REG_HISTORY.slice(0, 200)));
+            renderTechStats();
+            checkEqRecurrence();
+          }
         }
       } catch {}
     }
@@ -1519,6 +1685,10 @@
       renderCxChips();
       renderEqCxChips();
       refreshAreaList();
+      renderTechStats();
+      renderTechGallery('antes');
+      renderTechGallery('despues');
+      checkEqRecurrence();
       document.getElementById('profileCard').style.display = PROFILE.nombre ? 'none' : 'block';
       renderOpenJobs();
       updateQueueUI();
@@ -1690,11 +1860,21 @@
         faltaRecurso: document.getElementById('tFalta').checked,
         derivadoExterna: ext, empresaExterna: ext ? document.getElementById('tExtNombre').value.trim() : '',
         descripcion: desc,
-        fotoAntesBase64: PHOTO_ANTES_B64,
-        fotoDespuesBase64: PHOTO_DESPUES_B64,
-        fotoBase64: PHOTO_ANTES_B64 || PHOTO_DESPUES_B64,
+        fotosAntesBase64: FOTOS_ANTES.slice(),
+        fotosDespuesBase64: FOTOS_DESPUES.slice(),
+        fotoAntesBase64: FOTOS_ANTES[0] || PHOTO_ANTES_B64,
+        fotoDespuesBase64: FOTOS_DESPUES[0] || PHOTO_DESPUES_B64,
+        fotoBase64: FOTOS_ANTES[0] || PHOTO_ANTES_B64 || FOTOS_DESPUES[0] || PHOTO_DESPUES_B64,
         fotoUrl: ''
       };
+      REG_HISTORY = [{
+        id: reg.id, estadoOt: reg.estadoOt, fecha: reg.fecha, fechaCierre: reg.fechaCierre,
+        complejo: reg.complejo, areaZona: reg.areaZona, sala: reg.sala, equipo: reg.equipo,
+        tecnico: reg.tecnico, tipoTrabajo: reg.tipoTrabajo, materiales: reg.materiales, descripcion: reg.descripcion,
+        fotoAntesUrl: '', fotoDespuesUrl: '', fotosGaleriaUrls: ''
+      }].concat(REG_HISTORY.filter(x => x.id !== reg.id));
+      safeSet(REG_HIST_KEY, JSON.stringify(REG_HISTORY.slice(0, 200)));
+      renderTechStats();
 
       // Aprender activo en el catálogo local del teléfono
       if (!allAssets().some(p => norm(p.complejo) === norm(cxNombre) && norm(p.area) === norm(area) && norm(p.equipo) === norm(eq))) {
@@ -1759,6 +1939,10 @@
       document.getElementById('tPrevDespues').style.display = 'none';
       PHOTO_ANTES_B64 = '';
       PHOTO_DESPUES_B64 = '';
+      FOTOS_ANTES = [];
+      FOTOS_DESPUES = [];
+      renderTechGallery('antes');
+      renderTechGallery('despues');
       SAL_SELECTED = '';
       SAL_PARTE = '';
       BUTACA_GENERAL = false;
@@ -1767,6 +1951,7 @@
       setEsSala(false);
       safeSet(DRAFT_KEY, JSON.stringify({ pNombre: PROFILE.nombre, pTel: PROFILE.telefono, pEsp: PROFILE.especialidad, av: PROFILE.fotoBase64 || AVATAR_B64 || '' }));
       refreshAreaList();
+      checkEqRecurrence();
 
       await flushQueue(false);
     }
