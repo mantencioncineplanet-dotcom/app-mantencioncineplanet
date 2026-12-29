@@ -672,28 +672,53 @@ Reglas obligatorias:
         }
       ];
 
-      const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      let models = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-3-flash-preview'];
       let lastErr = null;
+      const callModel = async (modelId) => {
+        const cleanId = String(modelId || '').replace(/^models\//, '');
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${cleanId}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`;
+        const r = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: systemInstruction }] },
+            contents,
+            generationConfig: { temperature: 0.3, maxOutputTokens: 700 }
+          })
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data?.error?.message || `HTTP ${r.status}`);
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (text) return text.trim();
+        throw new Error('Respuesta vacía de Gemini');
+      };
+
       for (const m of models) {
         try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`;
-          const r = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              system_instruction: { parts: [{ text: systemInstruction }] },
-              contents,
-              generationConfig: { temperature: 0.3, maxOutputTokens: 700 }
-            })
-          });
-          const data = await r.json();
-          if (!r.ok) throw new Error(data?.error?.message || `HTTP ${r.status}`);
-          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          if (text) return text.trim();
+          return await callModel(m);
         } catch (err) {
           lastErr = err;
         }
       }
+
+      // Auto-descubrimiento: consulta a la API qué modelos activos tiene disponibles esta clave
+      try {
+        const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cfg.geminiKey)}`);
+        const listData = await listRes.json();
+        const available = (listData?.models || [])
+          .filter(x => Array.isArray(x.supportedGenerationMethods) && x.supportedGenerationMethods.includes('generateContent'))
+          .map(x => String(x.name || '').replace(/^models\//, ''))
+          .filter(n => /gemini/i.test(n) && !/embedding|imagen|veo|tts|audio/i.test(n));
+        available.sort((a, b) => (/flash/i.test(b) ? 1 : 0) - (/flash/i.test(a) ? 1 : 0));
+        for (const m of available.slice(0, 3)) {
+          try {
+            return await callModel(m);
+          } catch (err) {
+            lastErr = err;
+          }
+        }
+      } catch (_) {}
+
       throw lastErr || new Error('No se pudo conectar con Gemini');
     }
 
