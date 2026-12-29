@@ -3081,7 +3081,7 @@
       if (fSt === 'riesgo') { if (!s.riesgoPersonal) return false; }
       else if (fSt === 'open' && s.estado === 'Cerrado') return false;
       else if (fSt !== 'all' && fSt !== 'open' && s.estado !== fSt) return false;
-      if (q && !norm([s.complejo, s.areaZona, s.equipo, s.gerente, s.descripcion, s.tecnicoAsignado, s.prioridad, s.riesgoPersonal ? 'riesgo seguridad sst' : ''].join(' ')).includes(q)) return false;
+      if (q && !norm([s.complejo, s.areaZona, s.equipo, s.gerente, s.descripcion, s.tecnicoAsignado, s.otEntregadoA, s.otEntregadoCargo, s.prioridad, s.riesgoPersonal ? 'riesgo seguridad sst' : ''].join(' ')).includes(q)) return false;
       return true;
     });
 
@@ -3103,7 +3103,7 @@
             ${solBadge(s.estado)}
           </div>
         </div>
-        <p style="margin:0 0 10px; font-size:0.88rem; background:#0b1220; padding:10px; border-radius:8px; border:1px solid var(--border);">${esc(s.descripcion)}${s.fotoUrl ? `<br><a href="${esc(s.fotoUrl)}" target="_blank" style="color:var(--blue); font-size:0.8rem; display:inline-block; margin-top:6px;">📷 Ver fotografía enviada por Gerente (Drive)</a>` : ''}</p>
+        <p style="margin:0 0 10px; font-size:0.88rem; background:#0b1220; padding:10px; border-radius:8px; border:1px solid var(--border);">${esc(s.descripcion)}${s.otEntregadoA ? `<br><span style="color:#7dd3fc; font-size:0.82rem; display:inline-block; margin-top:6px;">🤝 <strong>Entregado en local a:</strong> ${esc(s.otEntregadoA)}${s.otEntregadoCargo ? ' (' + esc(s.otEntregadoCargo) + ')' : ''}${s.otEntregadoEl ? ' · 📅 ' + esc(s.otEntregadoEl) : ''}</span>` : ''}${s.fotoUrl ? `<br><a href="${esc(s.fotoUrl)}" target="_blank" style="color:var(--blue); font-size:0.8rem; display:inline-block; margin-top:6px;">📷 Ver fotografía enviada por Gerente (Drive)</a>` : ''}</p>
         <div class="row" style="margin-bottom:0;">
           <div>
             <label>👷 Derivar a Técnico</label>
@@ -4161,7 +4161,7 @@
       if (f === 'externa_open' && (!r.derivadoExterna || st === 'Cerrado')) return false;
       if (f === 'compras' && !norm(r.tipoTrabajo).includes('compra')) return false;
       if (q) {
-        const hay = norm([r.complejo, r.sala, r.butacas, r.areaZona, r.equipo, r.tecnico, r.materiales, r.herramientas, r.empresaExterna, r.standbyMotivo, r.descripcion].join(' '));
+        const hay = norm([r.complejo, r.sala, r.butacas, r.areaZona, r.equipo, r.tecnico, r.materiales, r.herramientas, r.empresaExterna, r.standbyMotivo, r.entregadoA, r.entregadoCargo, r.descripcion].join(' '));
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -4196,7 +4196,7 @@
             ? `<span class="pill p-amber">🚚 ${esc(r.empresaExterna || 'Externa')}</span>${r.standbyMotivo ? `<br><small style="color:#c4b5fd;">⏸️ ${esc(r.standbyMotivo)}</small>` : ''}<br><small>${r.correoEnviado ? '<span style="color:var(--green);">📧 Correo OK</span>' : '<span style="color:var(--amber);">📬 Correo pendiente</span>'}</small>`
             : '<span class="pill p-green">Interno</span>'}
         </td>
-        <td style="max-width:220px;"><small style="white-space:pre-wrap;">${esc(r.descripcion)}</small>${(() => {
+        <td style="max-width:220px;"><small style="white-space:pre-wrap;">${esc(r.descripcion)}</small>${r.entregadoA ? `<br><small style="color:#7dd3fc;">🤝 <strong>Entregado a:</strong> ${esc(r.entregadoA)}${r.entregadoCargo ? ' (' + esc(r.entregadoCargo) + ')' : ''}${r.entregadoEl ? ' · ' + esc(r.entregadoEl) : ''}</small>` : ''}${(() => {
           const fa = r.fotoAntesUrl || r.fotoUrl;
           const fd = r.fotoDespuesUrl;
           const out = [];
@@ -4851,6 +4851,37 @@
       <textarea id="tDesc" placeholder="Qué se encontró y cómo quedó..." oninput="saveDraft()"></textarea>
     </div>
 
+    <div id="tEntregaBox" style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.4); border-radius:10px; padding:10px; margin-bottom:10px;">
+      <strong style="color:#38bdf8; font-size:0.86rem;">🤝 Entrega de Trabajo en el Local <span id="tEntReqLbl" style="color:#fbbf24;">(Obligatorio al cerrar)</span></strong>
+      <div style="font-size:0.74rem; color:var(--muted); margin:3px 0 8px;">Indica a quién se le entregó el equipo o trabajo en el cine (Encargado de turno o Gerente de local) para dejar trazabilidad de fecha y hora.</div>
+      <div class="row" style="margin-bottom:0;">
+        <div>
+          <label>Entregado a (Nombre completo) *</label>
+          <input type="text" id="tEntregadoA" placeholder="Ej: Juan Pérez (Encargado o Gerente)" oninput="saveDraft()" />
+        </div>
+        <div>
+          <label>Cargo en el Local</label>
+          <select id="tEntregadoCargo" onchange="saveDraft()">
+            <option value="Encargado de Turno">🔑 Encargado de Turno</option>
+            <option value="Gerente de Complejo">👔 Gerente de Complejo</option>
+            <option value="Jefe de Servicio">🎟️ Jefe de Servicio / Turno</option>
+            <option value="Otro responsable">🛡️ Otro responsable local</option>
+          </select>
+        </div>
+        <div>
+          <label>Fecha Entrega</label>
+          <input type="date" id="tEntregaFecha" onchange="saveDraft()" />
+        </div>
+        <div>
+          <label>Hora Entrega</label>
+          <div class="tbox">
+            <input type="time" id="tEntregaHora" onchange="saveDraft()" />
+            <button type="button" class="btn btn-blue" style="padding:8px 10px;" onclick="setEntregaNow()">🕒 Ahora</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="row" style="margin-bottom:12px;">
       <div>
         <label>📷 Fotos ANTES (hasta 5 fotos · vista previa antes de enviar)</label>
@@ -5483,6 +5514,10 @@
           tExt: document.getElementById('tExt').checked,
           tExtNombre: document.getElementById('tExtNombre').value,
           tDesc: document.getElementById('tDesc').value,
+          tEntregadoA: document.getElementById('tEntregadoA') ? document.getElementById('tEntregadoA').value : '',
+          tEntregadoCargo: document.getElementById('tEntregadoCargo') ? document.getElementById('tEntregadoCargo').value : 'Encargado de Turno',
+          tEntregaFecha: document.getElementById('tEntregaFecha') ? document.getElementById('tEntregaFecha').value : '',
+          tEntregaHora: document.getElementById('tEntregaHora') ? document.getElementById('tEntregaHora').value : '',
           esSala: ES_SALA,
           sala: SAL_SELECTED,
           salaParte: SAL_PARTE,
@@ -5503,7 +5538,7 @@
       try {
         const d = JSON.parse(safeGet(DRAFT_KEY, 'null'));
         if (!d) return;
-        ['pNombre','pTel','pEsp','tCx','tArea','tEquipo','tCant','tTec','tEsp','tTipo','tFecha','tIni','tFin','tMat','tHerr','tEstado','tExtNombre','tDesc','tSalaParteCustom'].forEach(id => {
+        ['pNombre','pTel','pEsp','tCx','tArea','tEquipo','tCant','tTec','tEsp','tTipo','tFecha','tIni','tFin','tMat','tHerr','tEstado','tExtNombre','tDesc','tSalaParteCustom','tEntregadoA','tEntregadoCargo','tEntregaFecha','tEntregaHora'].forEach(id => {
           if (d[id] !== undefined && d[id] !== '' && document.getElementById(id)) document.getElementById(id).value = d[id];
         });
         if (d.esSala) {
@@ -6121,6 +6156,7 @@
       document.getElementById('dlTHerr').innerHTML = (EMBEDDED_CATALOGS.herramientas || []).map(h => '<option value="'+esc(h)+'">').join('');
 
       document.getElementById('tFecha').value = new Date().toISOString().slice(0,10);
+      if (document.getElementById('tEntregaFecha')) document.getElementById('tEntregaFecha').value = new Date().toISOString().slice(0,10);
       const lastTec = safeGet('cineplanet_last_tecnico', '');
       if (lastTec && !PROFILE.nombre) {
         document.getElementById('tTec').value = lastTec;
@@ -6161,8 +6197,21 @@
 
     function setNow(id) {
       const d = new Date();
-      document.getElementById(id).value = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+      const hhmm = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+      document.getElementById(id).value = hhmm;
+      if (id === 'tFin') {
+        const eh = document.getElementById('tEntregaHora'), ef = document.getElementById('tEntregaFecha');
+        if (eh && !eh.value) eh.value = hhmm;
+        if (ef && !ef.value) ef.value = d.toISOString().slice(0,10);
+      }
       calcDur();
+    }
+    function setEntregaNow() {
+      const d = new Date();
+      const ef = document.getElementById('tEntregaFecha'), eh = document.getElementById('tEntregaHora');
+      if (ef) ef.value = d.toISOString().slice(0,10);
+      if (eh) eh.value = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+      saveDraft();
     }
 
     function calcDur() {
@@ -6279,6 +6328,13 @@
         alert('Completa Complejo, Área/Sala, Equipo, Técnico, Hora Inicio y Trabajo realizado.');
         return;
       }
+      const entA = document.getElementById('tEntregadoA') ? document.getElementById('tEntregadoA').value.trim() : '';
+      const entCargo = document.getElementById('tEntregadoCargo') ? document.getElementById('tEntregadoCargo').value : 'Encargado de Turno';
+      if (estadoOt === 'Cerrado' && !entA) {
+        alert('Indica a quién se le entregó el trabajo en el local (Nombre del Encargado de turno o Gerente).');
+        if (document.getElementById('tEntregadoA')) document.getElementById('tEntregadoA').focus();
+        return;
+      }
       safeSet('cineplanet_last_tecnico', tec);
       const ext = document.getElementById('tExt').checked;
       const sesMin = calcDur();
@@ -6286,6 +6342,10 @@
         ? (Number(prevOpen.duracionMin) + sesMin)
         : (sesMin != null ? sesMin : (prevOpen ? prevOpen.duracionMin : null));
       const hoy = document.getElementById('tFecha').value || new Date().toISOString().slice(0,10);
+      const nowD = new Date(), nowHm = String(nowD.getHours()).padStart(2,'0') + ':' + String(nowD.getMinutes()).padStart(2,'0');
+      const entFecha = (document.getElementById('tEntregaFecha') ? document.getElementById('tEntregaFecha').value : '') || hoy;
+      const entHora = (document.getElementById('tEntregaHora') ? document.getElementById('tEntregaHora').value : '') || fin || nowHm;
+      const entEl = entA ? (entFecha + (entHora ? (' ' + entHora) : '')) : '';
 
       const patchesForSala = sala ? PENDING_SEAT_PATCHES.filter(p => norm(p.sala) === norm(sala)) : [];
       const reg = {
@@ -6306,6 +6366,9 @@
         faltaRecurso: document.getElementById('tFalta').checked,
         derivadoExterna: ext, empresaExterna: ext ? document.getElementById('tExtNombre').value.trim() : '',
         descripcion: desc,
+        entregadoA: entA,
+        entregadoCargo: entA ? entCargo : '',
+        entregadoEl: entEl,
         fotosAntesBase64: FOTOS_ANTES.slice(),
         fotosDespuesBase64: FOTOS_DESPUES.slice(),
         fotoAntesBase64: FOTOS_ANTES[0] || PHOTO_ANTES_B64,
@@ -6378,6 +6441,9 @@
       document.getElementById('boxExt').style.display = 'none';
       document.getElementById('tExtNombre').value = '';
       document.getElementById('tDesc').value = '';
+      if (document.getElementById('tEntregadoA')) document.getElementById('tEntregadoA').value = '';
+      if (document.getElementById('tEntregaFecha')) document.getElementById('tEntregaFecha').value = new Date().toISOString().slice(0,10);
+      if (document.getElementById('tEntregaHora')) document.getElementById('tEntregaHora').value = '';
       document.getElementById('tFotoAntes').value = '';
       document.getElementById('tPrevAntes').style.display = 'none';
       document.getElementById('tFotoDespues').value = '';
@@ -6853,6 +6919,7 @@
           '<div style="font-size:0.78rem;color:#94a3b8;margin-top:3px;">📅 Enviado: '+esc(fSol || '—')+' · Prioridad: <strong>'+esc(r.prioridad)+'</strong>'+(r.tecnicoAsignado?' · Técnico: <strong style="color:#34d399;">'+esc(r.tecnicoAsignado)+'</strong>':' · Esperando asignación de Jefatura')+'</div>' +
           (fTom || fCie ? '<div style="font-size:0.78rem;color:#bae6fd;margin-top:3px;">'+[fTom, fCie].filter(Boolean).map(esc).join(' &nbsp;|&nbsp; ')+'</div>' : '') +
           '<div style="margin-top:4px;">'+esc(r.descripcion)+'</div>' +
+          (r.otEntregadoA ? '<div style="margin-top:4px;color:#7dd3fc;font-size:0.8rem;background:rgba(56,189,248,0.1);padding:5px 8px;border-radius:6px;border:1px solid rgba(56,189,248,0.3);">🤝 <strong>Entregado en local a:</strong> '+esc(r.otEntregadoA)+(r.otEntregadoCargo?' ('+esc(r.otEntregadoCargo)+')':'')+(r.otEntregadoEl?' · 📅 '+esc(r.otEntregadoEl):'')+'</div>' : '') +
           (r.otDescripcion && r.otDescripcion !== r.descripcion ? '<div style="margin-top:4px;color:#86efac;font-size:0.8rem;background:rgba(16,185,129,0.08);padding:6px 8px;border-radius:6px;border:1px solid rgba(16,185,129,0.25);">🔧 <strong>Trabajo realizado:</strong> '+esc(r.otDescripcion)+'</div>' : '') +
           (r.notasJefatura?'<div style="margin-top:4px;color:#93c5fd;font-size:0.78rem;">💬 Jefatura: '+esc(r.notasJefatura)+'</div>':'') +
           ((r.fotoUrl || r.otFotoDespuesUrl) ? '<div style="margin-top:5px;display:flex;gap:12px;flex-wrap:wrap;">'+(r.fotoUrl?'<a href="'+esc(r.fotoUrl)+'" target="_blank" style="color:#38bdf8;font-size:0.78rem;">📷 Foto reporte</a>':'')+(r.otFotoDespuesUrl?'<a href="'+esc(r.otFotoDespuesUrl)+'" target="_blank" style="color:#34d399;font-size:0.78rem;font-weight:700;">✅ Ver foto trabajo terminado</a>':'')+'</div>' : '') +
@@ -9734,5 +9801,6 @@
   setInterval(() => { if (!document.hidden && (!IS_GAS_WEB || sessionStorage.getItem('cp_sup_web_auth') === '1')) autoPullSheets(false); }, 45000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && (!IS_GAS_WEB || sessionStorage.getItem('cp_sup_web_auth') === '1')) autoPullSheets(false); });
 </script>
+<a href="./asistente.html" title="Abrir Asistente de Voz IA (Solo Supervisor)" style="position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:8px;padding:12px 16px;border-radius:999px;background:linear-gradient(135deg,#d97706,#f59e0b);color:#0b1120;font-weight:700;font-size:0.9rem;text-decoration:none;box-shadow:0 10px 28px rgba(0,0,0,0.45);border:1px solid #fde68a;">🎙️ Asistente IA</a>
 </body>
 </html>

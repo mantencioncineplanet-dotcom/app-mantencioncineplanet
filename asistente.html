@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>Asistente de Voz — Jefatura Cineplanet</title>
+  <style>
+    :root {
+      --bg: #070d1a;
+      --panel: #111827;
+      --panel-2: #1e293b;
+      --border: #26344d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-2: #38bdf8;
+      --ok: #10b981;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #13223f 0%, var(--bg) 60%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: rgba(11, 17, 32, 0.92);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 1.05rem; }
+    .brand small { display: block; color: var(--muted); font-size: 0.74rem; }
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(135deg, #d97706, #f59e0b); color: #0b1120; border-color: #fbbf24; }
+    .btn-ok { background: #059669; border-color: #10b981; color: #fff; }
+    .btn-danger { background: #991b1b; border-color: #ef4444; color: #fff; }
+
+    .status-strip {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      background: rgba(17, 24, 39, 0.75);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem;
+    }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pill.ok { color: #6ee7b7; border-color: #065f46; background: rgba(6, 95, 70, 0.25); }
+    .pill.warn { color: #fde68a; border-color: #92400e; background: rgba(146, 64, 14, 0.25); }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 14px 14px 175px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .quick-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+    }
+    .quick-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 12px;
+      border-radius: 12px;
+      text-align: left;
+      cursor: pointer;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .quick-btn span { display: block; color: var(--muted); font-size: 0.72rem; font-weight: 400; margin-top: 2px; }
+    .quick-btn:hover { border-color: var(--accent); }
+
+    #chat {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg {
+      padding: 12px 14px;
+      border-radius: 14px;
+      line-height: 1.48;
+      font-size: 0.94rem;
+      max-width: 92%;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: #1d4ed8;
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.ai {
+      align-self: flex-start;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .msg.sys {
+      align-self: center;
+      background: rgba(30, 41, 59, 0.7);
+      border: 1px dashed var(--border);
+      color: var(--muted);
+      font-size: 0.82rem;
+      max-width: 100%;
+    }
+
+    .action-card {
+      margin-top: 8px;
+      padding: 12px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid var(--accent);
+    }
+    .action-card h4 { margin: 0 0 6px; color: #fcd34d; font-size: 0.9rem; }
+    .action-card pre {
+      margin: 0 0 10px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+    .action-card .row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .drive-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .drive-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+    .drive-item a { color: var(--accent-2); text-decoration: none; font-weight: 600; white-space: nowrap; }
+
+    .dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(7, 13, 26, 0.96);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px 14px;
+      z-index: 30;
+    }
+    .dock-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .voice-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+    #micBtn {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2px solid #fbbf24;
+      background: radial-gradient(circle, #f59e0b 0%, #b45309 100%);
+      color: #0b1120;
+      font-size: 1.7rem;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.35);
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+    #micBtn.listening {
+      background: radial-gradient(circle, #ef4444 0%, #991b1b 100%);
+      border-color: #fca5a5;
+      color: #fff;
+      animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      70% { box-shadow: 0 0 0 18px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .text-bar {
+      display: flex;
+      gap: 8px;
+    }
+    #textInput {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    .live-caption {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--accent-2);
+      min-height: 18px;
+    }
+
+    dialog {
+      width: min(94vw, 480px);
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.72); }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div style="font-size:1.5rem">🎙️</div>
+      <div>
+        <h1>Asistente Jefatura Cineplanet</h1>
+        <small>Solo Supervisor · Voz en Español · Sheets + Drive</small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="btn" onclick="cargarDatosSheets(true)">🔄 Actualizar</button>
+      <button class="btn" onclick="abrirAjustes()">⚙️ Ajustes</button>
+      <a class="btn" href="./supervisor.html">📊 Volver</a>
+    </div>
+  </header>
+
+  <div class="status-strip">
+    <span class="pill" id="pillSheets">Sheets: cargando...</span>
+    <span class="pill" id="pillGemini">Gemini: sin clave</span>
+    <span class="pill" id="pillVoice">Voz: Español</span>
+  </div>
+
+  <main>
+    <div class="quick-row">
+      <button class="quick-btn" onclick="enviarPregunta('Hola, buen día. Dame mi resumen ejecutivo de hoy: reuniones, OTs pendientes urgentes, solicitudes de gerentes y cobertura.')">
+        ☀️ Resumen de hoy
+        <span>Reuniones, OTs, solicitudes y turnos</span>
+      </button>
+      <button class="quick-btn" onclick="enviarPregunta('¿Qué OTs están pendientes o atrasadas ahora mismo? Agrúpalas por complejo.')">
+        🔧 OTs pendientes
+        <span>Estado en terreno por complejo</span>
+      </button>
+      <button class="quick-btn" onclick="enviarPregunta('¿Qué reuniones o tareas tengo programadas para hoy y mañana?')">
+        📅 Itinerario
+        <span>Agenda de reuniones y pendientes</span>
+      </button>
+      <button class="quick-btn" onclick="enviarPregunta('Busca en Google Drive las carpetas y archivos recientes de Cineplanet o proveedores.')">
+        📁 Buscar en Drive
+        <span>Carpetas, facturas y documentos</span>
+      </button>
+    </div>
+
+    <div id="chat"></div>
+  </main>
+
+  <div class="dock">
+    <div class="dock-inner">
+      <div class="live-caption" id="liveCaption">Toca el micrófono para hablar en español (compatible con audífonos Bluetooth)</div>
+      <div class="voice-bar">
+        <button class="btn" id="btnAutoListen" onclick="toggleAutoListen()">🔁 Continuo: OFF</button>
+        <button id="micBtn" onclick="toggleMic()" title="Hablar">🎙️</button>
+        <button class="btn btn-danger" onclick="detenerVoz()">⏹️ Silencio</button>
+      </div>
+      <div class="text-bar">
+        <input id="textInput" type="text" placeholder="O escribe aquí tu consulta en español..." onkeydown="if(event.key==='Enter') enviarDesdeInput()" />
+        <button class="btn btn-primary" onclick="enviarDesdeInput()">Enviar</button>
+      </div>
+    </div>
+  </div>
+
+  <dialog id="dlgAjustes">
+    <h3 style="margin:0 0 12px">⚙️ Configuración del Asistente (Solo en este dispositivo)</h3>
+    <div class="field">
+      <label>Clave gratuita de Google Gemini API (se guarda solo en tu navegador)</label>
+      <input type="password" id="inpGeminiKey" placeholder="AIza... o tu clave de Google AI Studio" />
+    </div>
+    <div class="field">
+      <label>URL de Google Apps Script (App Terreno Sheets)</label>
+      <input type="url" id="inpWebhookUrl" />
+    </div>
+    <div class="field">
+      <label>Voz en español para respuestas</label>
+      <select id="selVoice"></select>
+    </div>
+    <div class="field">
+      <label>Velocidad de voz: <span id="lblRate">1.05x</span></label>
+      <input type="range" id="inpRate" min="0.8" max="1.4" step="0.05" value="1.05" oninput="document.getElementById('lblRate').textContent=this.value+'x'" />
+    </div>
+    <label class="check-row">
+      <input type="checkbox" id="chkSpeak" checked />
+      Leer respuestas en voz alta automáticamente
+    </label>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button class="btn" onclick="document.getElementById('dlgAjustes').close()">Cerrar</button>
+      <button class="btn btn-primary" onclick="guardarAjustes()">Guardar</button>
+    </div>
+  </dialog>
+
+  <script>
+    const DEFAULT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxNC5qcKqX9qBBH5mC2ojoYyBrzmaqBIIlXlpMsN-9kTnuWMjqLxwyM6NuzWIIMl1_F/exec';
+    const CFG_KEY = 'cineplanet_asistente_voz_cfg_v1';
+    const STOP_WORDS = /^(para|detente|silencio|callate|cállate|basta|stop)$/i;
+
+    let cfg = loadCfg();
+    let sheetData = null;
+    let chatHistory = [];
+    let recognition = null;
+    let isListening = false;
+    let autoListen = false;
+    let pendingAction = null;
+
+    function loadCfg() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
+        return {
+          geminiKey: saved.geminiKey || '',
+          webhookUrl: saved.webhookUrl || DEFAULT_WEBHOOK_URL,
+          voiceName: saved.voiceName || '',
+          rate: Number(saved.rate || 1.05),
+          speak: saved.speak !== false
+        };
+      } catch {
+        return { geminiKey: '', webhookUrl: DEFAULT_WEBHOOK_URL, voiceName: '', rate: 1.05, speak: true };
+      }
+    }
+
+    function saveCfg() {
+      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+      refreshPills();
+    }
+
+    function refreshPills() {
+      const pG = document.getElementById('pillGemini');
+      if (cfg.geminiKey) {
+        pG.textContent = 'Gemini: listo';
+        pG.className = 'pill ok';
+      } else {
+        pG.textContent = 'Gemini: falta tu clave (⚙️ Ajustes)';
+        pG.className = 'pill warn';
+      }
+      const pS = document.getElementById('pillSheets');
+      if (sheetData) {
+        const otsPend = (sheetData.registros || []).filter(r => String(r.estado || '').toLowerCase() !== 'cerrado').length;
+        const reuPend = (sheetData.reuniones || []).filter(m => String(m.estado || '').toLowerCase() !== 'realizada').length;
+        pS.textContent = `Sheets: ${otsPend} OTs activas · ${reuPend} reuniones`;
+        pS.className = 'pill ok';
+      }
+    }
+
+    function addMsg(role, text, extraEl) {
+      const box = document.getElementById('chat');
+      const div = document.createElement('div');
+      div.className = 'msg ' + role;
+      div.textContent = text;
+      if (extraEl) div.appendChild(extraEl);
+      box.appendChild(div);
+      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+      return div;
+    }
+
+    function getSpanishVoices() {
+      if (!('speechSynthesis' in window)) return [];
+      const all = speechSynthesis.getVoices() || [];
+      const es = all.filter(v => /^es/i.test(v.lang));
+      es.sort((a, b) => {
+        const score = v => (/es-CL/i.test(v.lang) ? 4 : /es-419|es-MX|es-AR/i.test(v.lang) ? 3 : 2) + (/natural|google|online/i.test(v.name) ? 2 : 0);
+        return score(b) - score(a);
+      });
+      return es.length ? es : all;
+    }
+
+    function populateVoices() {
+      const sel = document.getElementById('selVoice');
+      const voices = getSpanishVoices();
+      sel.innerHTML = '<option value="">Automática (mejor voz en español)</option>';
+      voices.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v.name;
+        opt.textContent = `${v.name} (${v.lang})`;
+        sel.appendChild(opt);
+      });
+      sel.value = cfg.voiceName || '';
+      const best = voices[0];
+      document.getElementById('pillVoice').textContent = best ? `Voz: ${best.lang}` : 'Voz: Español';
+    }
+
+    if ('speechSynthesis' in window) {
+      speechSynthesis.onvoiceschanged = populateVoices;
+      setTimeout(populateVoices, 300);
+    }
+
+    function detenerVoz() {
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      document.getElementById('liveCaption').textContent = 'Voz detenida.';
+    }
+
+    function hablar(texto, alTerminar) {
+      if (!cfg.speak || !('speechSynthesis' in window)) {
+        if (alTerminar) alTerminar();
+        return;
+      }
+      speechSynthesis.cancel();
+      const limpio = String(texto || '').replace(/[*#`_]/g, '').replace(/https?:\/\/\S+/g, 'enlace en pantalla').trim();
+      if (!limpio) { if (alTerminar) alTerminar(); return; }
+      const u = new SpeechSynthesisUtterance(limpio);
+      const voices = getSpanishVoices();
+      const chosen = (cfg.voiceName && voices.find(v => v.name === cfg.voiceName)) || voices[0];
+      if (chosen) u.voice = chosen;
+      u.lang = chosen ? chosen.lang : 'es-CL';
+      u.rate = cfg.rate || 1.05;
+      u.onend = u.onerror = () => {
+        if (alTerminar) alTerminar();
+        if (autoListen && !isListening) setTimeout(startMic, 450);
+      };
+      speechSynthesis.speak(u);
+    }
+
+    async function cargarDatosSheets(mostrarAviso = false) {
+      const pS = document.getElementById('pillSheets');
+      pS.textContent = 'Sheets: actualizando...';
+      pS.className = 'pill';
+      try {
+        const r = await fetch(cfg.webhookUrl);
+        const data = await r.json();
+        if (!data || data.ok === false) throw new Error(data?.error || 'Respuesta inválida');
+        sheetData = data;
+        refreshPills();
+        if (mostrarAviso) addMsg('sys', '✅ Datos actualizados desde Google Sheets en vivo.');
+      } catch (err) {
+        pS.textContent = 'Sheets: error de conexión';
+        pS.className = 'pill warn';
+        addMsg('sys', '⚠️ No pude leer Google Sheets: ' + err.message);
+      }
+    }
+
+    function resumirContextoParaIA() {
+      if (!sheetData) return 'Sin datos cargados todavía de Google Sheets.';
+      const hoy = new Date().toISOString().slice(0, 10);
+      const reuniones = (sheetData.reuniones || []).slice(-40);
+      const otsActivas = (sheetData.registros || [])
+        .filter(r => String(r.estado || '').toLowerCase() !== 'cerrado')
+        .slice(-45)
+        .map(r => ({
+          id: r.id, fecha: r.fecha, complejo: r.complejo, area: r.area,
+          equipo: r.equipo, tecnico: r.tecnico, estado: r.estado,
+          prioridad: r.prioridad, descripcion: (r.descripcion || r.trabajo || '').slice(0, 140)
+        }));
+      const solicitudes = (sheetData.solicitudes || [])
+        .filter(s => String(s.estado || '').toLowerCase() !== 'cerrada' && String(s.estado || '').toLowerCase() !== 'cerrado')
+        .slice(-30);
+      const turnos = (sheetData.turnos || []).slice(-30);
+      const indep = sheetData.independencia || {};
+      return JSON.stringify({
+        fechaHoy: hoy,
+        resumenConteos: {
+          totalOTs: (sheetData.registros || []).length,
+          otsActivas: otsActivas.length,
+          solicitudesAbiertas: solicitudes.length,
+          reunionesRegistradas: reuniones.length
+        },
+        reuniones,
+        otsActivas,
+        solicitudesAbiertas: solicitudes,
+        turnosCobertura: turnos,
+        independenciaResumen: {
+          cotizaciones: (indep.cotizaciones || []).slice(0, 15),
+          hitos: (indep.hitos || []).slice(0, 15)
+        }
+      });
+    }
+
+    async function buscarEnDrive(query, folder) {
+      const url = `${cfg.webhookUrl}?action=buscar_drive&q=${encodeURIComponent(query || '')}&folder=${encodeURIComponent(folder || '')}`;
+      const r = await fetch(url);
+      return await r.json();
+    }
+
+    async function ejecutarAccionGuardado(accion) {
+      let payload = {};
+      if (accion.tipo === 'crear_reunion') {
+        payload = {
+          reunion: {
+            id: 'REU-' + Date.now(),
+            fecha: accion.fecha || new Date().toISOString().slice(0, 10),
+            horaInicio: accion.horaInicio || '09:00',
+            horaFin: accion.horaFin || '10:00',
+            tipoReunion: accion.tipoReunion || 'Pendiente / Seguimiento',
+            complejo: accion.complejo || 'General',
+            participantes: accion.participantes || '',
+            detalle: accion.detalle || '',
+            estado: accion.estado || 'Programada'
+          }
+        };
+      } else if (accion.tipo === 'actualizar_reunion') {
+        payload = {
+          reunion: {
+            id: accion.id,
+            fecha: accion.fecha,
+            horaInicio: accion.horaInicio,
+            horaFin: accion.horaFin,
+            tipoReunion: accion.tipoReunion,
+            complejo: accion.complejo,
+            participantes: accion.participantes,
+            detalle: accion.detalle,
+            estado: accion.estado || 'Realizada'
+          }
+        };
+      } else if (accion.tipo === 'crear_ot') {
+        payload = {
+          registro: {
+            id: 'OT-' + Date.now(),
+            fecha: new Date().toISOString().slice(0, 10),
+            complejo: accion.complejo || 'General',
+            area: accion.area || 'General',
+            equipo: accion.equipo || 'Por definir',
+            tecnico: accion.tecnico || '',
+            prioridad: accion.prioridad || 'Media',
+            estado: 'Pendiente',
+            descripcion: accion.descripcion || ''
+          }
+        };
+      }
+      const r = await fetch(cfg.webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const res = await r.json();
+      await cargarDatosSheets(false);
+      return res;
+    }
+
+    function crearTarjetaConfirmacion(accion) {
+      pendingAction = accion;
+      const card = document.createElement('div');
+      card.className = 'action-card';
+      const titulo = accion.tipo === 'crear_reunion' ? '📅 Confirmar nueva reunión / pendiente'
+        : accion.tipo === 'actualizar_reunion' ? '✅ Confirmar actualización de reunión'
+        : '🔧 Confirmar nueva OT en terreno';
+      card.innerHTML = `<h4>${titulo}</h4><pre>${accion.resumen || JSON.stringify(accion, null, 2)}</pre>`;
+      const row = document.createElement('div');
+      row.className = 'row';
+      const btnOk = document.createElement('button');
+      btnOk.className = 'btn btn-ok';
+      btnOk.textContent = '✅ Sí, guardar en Google Sheets';
+      btnOk.onclick = async () => {
+        btnOk.disabled = true;
+        btnOk.textContent = 'Guardando...';
+        try {
+          await ejecutarAccionGuardado(accion);
+          pendingAction = null;
+          card.innerHTML = '<h4>✅ Guardado correctamente en Google Sheets</h4>';
+          hablar('Listo, quedó guardado en Google Sheets.');
+        } catch (err) {
+          btnOk.disabled = false;
+          btnOk.textContent = 'Reintentar guardar';
+          addMsg('sys', '⚠️ Error al guardar: ' + err.message);
+        }
+      };
+      const btnNo = document.createElement('button');
+      btnNo.className = 'btn';
+      btnNo.textContent = '❌ Cancelar';
+      btnNo.onclick = () => {
+        pendingAction = null;
+        card.innerHTML = '<h4 style="color:#94a3b8">Cancelado</h4>';
+        hablar('Entendido, cancelado.');
+      };
+      row.appendChild(btnOk);
+      row.appendChild(btnNo);
+      card.appendChild(row);
+      return card;
+    }
+
+    function crearListaDrive(driveRes) {
+      const wrap = document.createElement('div');
+      wrap.className = 'drive-list';
+      (driveRes.folders || []).slice(0, 5).forEach(f => {
+        const el = document.createElement('div');
+        el.className = 'drive-item';
+        el.innerHTML = `<span>📁 <strong>${f.name}</strong></span><a href="${f.url}" target="_blank" rel="noopener">Abrir</a>`;
+        wrap.appendChild(el);
+      });
+      (driveRes.files || []).slice(0, 8).forEach(f => {
+        const el = document.createElement('div');
+        el.className = 'drive-item';
+        el.innerHTML = `<span>📄 <strong>${f.name}</strong>${f.folder ? ' · ' + f.folder : ''}</span><a href="${f.url}" target="_blank" rel="noopener">Abrir</a>`;
+        wrap.appendChild(el);
+      });
+      return wrap;
+    }
+
+    async function llamarGemini(promptUsuario, extraDriveText = '') {
+      const systemInstruction = `Eres la secretaria y asistente ejecutiva personal de Diego (Jefatura de Mantenimiento de Cineplanet Chile).
+Reglas obligatorias:
+1. Habla SIEMPRE en español claro, natural y directo (español chileno/latino profesional), pensado para ser escuchado en voz alta con audífonos.
+2. Sé concisa y ordenada: prioriza lo urgente de hoy (reuniones, OTs pendientes, solicitudes de gerentes, proveedores, facturas). No inventes datos que no estén en el contexto.
+3. Si el usuario pide BUSCAR un archivo, factura o carpeta en Google Drive (y aún no tienes resultados de Drive), responde SOLO con JSON válido:
+   {"accion":"buscar_drive","query":"texto corto a buscar","folder":"carpeta opcional o vacío"}
+4. Si el usuario pide CREAR o AGENDAR una reunión o tarea pendiente, responde SOLO con JSON válido:
+   {"accion":"proponer","tipo":"crear_reunion","fecha":"YYYY-MM-DD","horaInicio":"HH:MM","horaFin":"HH:MM","tipoReunion":"Reunión o Pendiente","complejo":"Nombre complejo o General","participantes":"Personas o proveedor","detalle":"Descripción clara","resumen":"Resumen corto en español para pedir confirmación"}
+5. Si el usuario pide CREAR una OT en terreno, responde SOLO con JSON válido:
+   {"accion":"proponer","tipo":"crear_ot","complejo":"Nombre complejo","area":"Área","equipo":"Equipo","tecnico":"Técnico o vacío","prioridad":"Alta/Media/Baja","descripcion":"Detalle","resumen":"Resumen corto en español para pedir confirmación"}
+6. En cualquier consulta normal, responde directamente en texto plano en español (sin markdown complejo ni asteriscos), máximo 5 a 7 frases claras.`;
+
+      const contexto = resumirContextoParaIA();
+      const contents = [
+        ...chatHistory.slice(-8),
+        {
+          role: 'user',
+          parts: [{
+            text: `DATOS EN VIVO DE GOOGLE SHEETS:\n${contexto}\n${extraDriveText ? '\nRESULTADOS DE GOOGLE DRIVE:\n' + extraDriveText : ''}\n\nCONSULTA DE DIEGO:\n${promptUsuario}`
+          }]
+        }
+      ];
+
+      const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      let lastErr = null;
+      for (const m of models) {
+        try {
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`;
+          const r = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: systemInstruction }] },
+              contents,
+              generationConfig: { temperature: 0.3, maxOutputTokens: 700 }
+            })
+          });
+          const data = await r.json();
+          if (!r.ok) throw new Error(data?.error?.message || `HTTP ${r.status}`);
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+          if (text) return text.trim();
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('No se pudo conectar con Gemini');
+    }
+
+    function tryParseJsonAction(text) {
+      const cleaned = text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      if (!cleaned.startsWith('{')) return null;
+      try { return JSON.parse(cleaned); } catch { return null; }
+    }
+
+    async function enviarPregunta(texto) {
+      const clean = String(texto || '').trim();
+      if (!clean) return;
+      if (STOP_WORDS.test(clean)) {
+        detenerVoz();
+        return;
+      }
+      if (!cfg.geminiKey) {
+        addMsg('sys', '⚠️ Primero pega tu clave gratuita de Google Gemini en ⚙️ Ajustes (arriba a la derecha).');
+        abrirAjustes();
+        return;
+      }
+
+      if (pendingAction && /^(si|sí|dale|confirmo|guarda|guardar|ok|okay)/i.test(clean)) {
+        addMsg('user', clean);
+        const toSave = pendingAction;
+        pendingAction = null;
+        try {
+          await ejecutarAccionGuardado(toSave);
+          const msg = 'Listo, quedó guardado en Google Sheets.';
+          addMsg('ai', msg);
+          hablar(msg);
+        } catch (err) {
+          addMsg('sys', '⚠️ Error al guardar: ' + err.message);
+        }
+        return;
+      }
+
+      addMsg('user', clean);
+      document.getElementById('liveCaption').textContent = 'Pensando...';
+      if (!sheetData) await cargarDatosSheets(false);
+
+      try {
+        const raw = await llamarGemini(clean);
+        const parsed = tryParseJsonAction(raw);
+
+        if (parsed && parsed.accion === 'buscar_drive') {
+          document.getElementById('liveCaption').textContent = 'Buscando en Google Drive...';
+          const driveRes = await buscarEnDrive(parsed.query || '', parsed.folder || '');
+          if (!driveRes.ok) {
+            const errTxt = 'Para buscar en Drive, recuerda pegar la versión actualizada de codigo_apps_script.gs en Google Apps Script y volver a implementar.';
+            addMsg('ai', errTxt);
+            hablar(errTxt);
+            return;
+          }
+          const resumenDrive = await llamarGemini(clean, JSON.stringify(driveRes));
+          const listEl = crearListaDrive(driveRes);
+          addMsg('ai', resumenDrive, listEl);
+          chatHistory.push({ role: 'user', parts: [{ text: clean }] }, { role: 'model', parts: [{ text: resumenDrive }] });
+          hablar(resumenDrive);
+        } else if (parsed && parsed.accion === 'proponer') {
+          const pregunta = `Tengo listo este registro para guardar en Google Sheets: ${parsed.resumen}. ¿Confirmas que lo guarde?`;
+          addMsg('ai', pregunta, crearTarjetaConfirmacion(parsed));
+          hablar(pregunta);
+        } else {
+          addMsg('ai', raw);
+          chatHistory.push({ role: 'user', parts: [{ text: clean }] }, { role: 'model', parts: [{ text: raw }] });
+          hablar(raw);
+        }
+        document.getElementById('liveCaption').textContent = 'Listo. Toca el micrófono para seguir hablando.';
+      } catch (err) {
+        document.getElementById('liveCaption').textContent = 'Error al consultar Gemini.';
+        addMsg('sys', '⚠️ Error: ' + err.message);
+      }
+    }
+
+    function enviarDesdeInput() {
+      const inp = document.getElementById('textInput');
+      const v = inp.value.trim();
+      if (!v) return;
+      inp.value = '';
+      enviarPregunta(v);
+    }
+
+    function startMic() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        addMsg('sys', '⚠️ Este navegador no soporta micrófono web. Ábrelo en Chrome o Edge.');
+        return;
+      }
+      detenerVoz();
+      recognition = new SR();
+      recognition.lang = 'es-CL';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      isListening = true;
+      document.getElementById('micBtn').classList.add('listening');
+      document.getElementById('liveCaption').textContent = 'Escuchando en español...';
+
+      let finalTxt = '';
+      recognition.onresult = (ev) => {
+        let interim = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          if (ev.results[i].isFinal) finalTxt += ev.results[i][0].transcript;
+          else interim += ev.results[i][0].transcript;
+        }
+        document.getElementById('liveCaption').textContent = finalTxt || interim || 'Escuchando...';
+      };
+      recognition.onend = () => {
+        isListening = false;
+        document.getElementById('micBtn').classList.remove('listening');
+        if (finalTxt.trim()) enviarPregunta(finalTxt.trim());
+        else document.getElementById('liveCaption').textContent = 'Toca el micrófono para hablar.';
+      };
+      recognition.onerror = (ev) => {
+        isListening = false;
+        document.getElementById('micBtn').classList.remove('listening');
+        document.getElementById('liveCaption').textContent = 'Micrófono detenido (' + ev.error + ')';
+      };
+      recognition.start();
+    }
+
+    function toggleMic() {
+      if (isListening && recognition) {
+        recognition.stop();
+      } else {
+        startMic();
+      }
+    }
+
+    function toggleAutoListen() {
+      autoListen = !autoListen;
+      document.getElementById('btnAutoListen').textContent = autoListen ? '🔁 Continuo: ON' : '🔁 Continuo: OFF';
+    }
+
+    function abrirAjustes() {
+      populateVoices();
+      document.getElementById('inpGeminiKey').value = cfg.geminiKey || '';
+      document.getElementById('inpWebhookUrl').value = cfg.webhookUrl || DEFAULT_WEBHOOK_URL;
+      document.getElementById('inpRate').value = cfg.rate || 1.05;
+      document.getElementById('lblRate').textContent = (cfg.rate || 1.05) + 'x';
+      document.getElementById('chkSpeak').checked = cfg.speak !== false;
+      document.getElementById('dlgAjustes').showModal();
+    }
+
+    function guardarAjustes() {
+      cfg.geminiKey = document.getElementById('inpGeminiKey').value.trim();
+      cfg.webhookUrl = document.getElementById('inpWebhookUrl').value.trim() || DEFAULT_WEBHOOK_URL;
+      cfg.voiceName = document.getElementById('selVoice').value;
+      cfg.rate = Number(document.getElementById('inpRate').value || 1.05);
+      cfg.speak = document.getElementById('chkSpeak').checked;
+      saveCfg();
+      document.getElementById('dlgAjustes').close();
+      cargarDatosSheets(true);
+    }
+
+    refreshPills();
+    cargarDatosSheets(false);
+    addMsg('ai', '¡Hola Diego! Soy tu asistente de Jefatura Cineplanet en español. Toca el micrófono o "Resumen de hoy" para revisar tus reuniones, OTs pendientes, solicitudes y carpetas de Drive.');
+  </script>
+</body>
+</html>
